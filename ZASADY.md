@@ -1,16 +1,16 @@
 # Zasady pakietu VizRS
 
-> Stan: 2026-11-28. Opracowane z plików zasad trzech aplikacji (VizRS CG System `d510130`, VizRS CG Artist `c3db9b7`, VizRS CG Playout `925a2f2`) i wdrożone tego samego dnia: zasady Z1–Z13 są w blokach A, B i D, niezgodności N1–N8 usunięte (§4), centrum ma własny `CLAUDE.md` z tymi samymi blokami.
+> Stan: 2026-11-28 (po południu: odchudzenie zasad pod koszt tokenów – §5). Opracowane z plików zasad trzech aplikacji (VizRS CG System `d510130`, VizRS CG Artist `c3db9b7`, VizRS CG Playout `925a2f2`) i wdrożone tego samego dnia: zasady Z1–Z13 są w blokach A, B i D, niezgodności N1–N8 usunięte (§4), centrum ma własny `CLAUDE.md` z tymi samymi blokami.
 > **Obowiązujący tekst** zasad wspólnych to bloki `<!-- pakiet:X -->` w `CLAUDE.md` VizRS CG System, kopiowane do pozostałych aplikacji przez `tools/sync-zasady.sh` (`--check` w CI). Ten dokument je porządkuje, dodaje zasady wynikające z wzorców powtarzanych w każdej aplikacji (§3) i wskazuje niezgodności (§4). Przy rozbieżności z blokiem wygrywa blok – a ten dokument trzeba poprawić.
 
 ## 1. Gdzie są zasady i jak się zmieniają
 
 | Warstwa | Gdzie | Kto zmienia |
 |---|---|---|
-| Zasady pakietu – bloki **A** (pakiet i zgodność), **S** (początek sesji), **B** (niepodważalne), **C** (współpraca z Gemini), **D** (commity) | `CLAUDE.md` VizRS CG System (źródło); kopie w Artist i Playout | tylko w CG System, potem `tools/sync-zasady.sh` w każdym repo |
+| Zasady pakietu – bloki **A** (pakiet i zgodność), **S** (początek sesji), **B** (niepodważalne), **C** (współpraca z Gemini), **D** (commity) | `CLAUDE.md` VizRS CG System (źródło); kopie w Artist i Playout (wszystkie bloki) i w centrum (tylko A, C, D – wiersz `<!-- pakiet:bloki A C D -->`) | tylko w CG System, potem `tools/sync-zasady.sh` w każdym repo |
 | Pliki wspólne: `GEMINI.md`, `docs/AGENCI.md`, `tools/sync-zasady.sh`, `tools/check-docs.sh` | VizRS CG System (źródło); kopie 1:1 | jak wyżej; wersja źródła w `docs/ZASADY_CG_SYSTEM` |
-| Zasady jednej aplikacji – sekcje „Tego projektu”, „Ten projekt”, „Testy”, „Struktura”, „Commity” poza blokiem | `CLAUDE.md` danej aplikacji | w repo aplikacji |
-| `AGENTS.md` | kopia `CLAUDE.md` (nie dowiązanie – Portainer GitOps odrzuca symlinki) | zawsze razem z `CLAUDE.md` |
+| Zasady jednej aplikacji – sekcje „Tego projektu”, „Ten projekt”, „Testy”, „Commity” poza blokiem; mapa plików – `docs/STRUKTURA.md` (czytana na żądanie) | `CLAUDE.md` i `docs/STRUKTURA.md` danej aplikacji | w repo aplikacji |
+| `AGENTS.md` | wyciąg z `CLAUDE.md` dla Gemini – bez obszarów `<!-- tylko-claude -->` (start sesji, uruchamianie, testy, commity); zwykły plik, nie dowiązanie (Portainer GitOps odrzuca symlinki) | generuje `tools/sync-zasady.sh` razem z `CLAUDE.md`, `--check` porównuje |
 | Zasady centrum | `CLAUDE.md` centrum (bloki pakietu + „Tego repozytorium”), ten plik, README „Jak utrzymywać to repozytorium” | bloki – jak wyżej; reszta w sdorpl/VizRS (bez CI – `tools/sync-zasady.sh --check` lokalnie) |
 
 Zmiana zasady pakietu: (1) blok w CG System, (2) `tools/sync-zasady.sh` w Artist, Playout i centrum, (3) ten dokument, (4) push CG System **przed** pozostałymi – ich CI pobiera z GitHuba commit z `docs/ZASADY_CG_SYSTEM`.
@@ -24,10 +24,10 @@ Zmiana zasady pakietu: (1) blok w CG System, (2) `tools/sync-zasady.sh` w Artist
 4. Styk zmienia się po obu stronach w tym samym cyklu; opis styku jest u dostawcy.
 5. Starsza wersja sąsiada nie psuje aplikacji ani emisji – brak pola to „niedostępne w tej wersji”.
 6. Przed wydaniem – sprawdzenie z bieżącymi wersjami sąsiadów; wymóg nowszego sąsiada – w CHANGELOG z minimalną wersją.
-7. Po wydaniu – wiersz w `ZGODNOSC.md`; zmiana funkcji/styku – README §1–§2 i `STYKI.md`; zmiana otwartych planów – README §9.
+7. Centrum aktualizuje się tylko przy wydaniu – wiersz w `ZGODNOSC.md`; zmiana funkcji/styku – README §1–§2 i `STYKI.md`. Stanu planów centrum nie powtarza (README §9 odsyła do `docs/STATUS.md` aplikacji).
 8. Plan w innym repo aktualizuje się w tym samym cyklu co kod.
 
-**Początek sesji (S)** – STATUS, `git log -5`, `git status`, LUKI; przed zmianą zachowania – właściwa sekcja DOKUMENTACJI; przed zmianą styku – opis u dostawcy; najpierw graf wiedzy (`/graphify`), graf to skrót, nie źródło prawdy.
+**Początek sesji (S)** – STATUS, LUKI, `git log -5 --format='%h %s'`, `git status`; duże dokumenty czytane zakresem (nagłówki, potem właściwy §), w planie – tabela i własny punkt (zrobione w `docs/plany/archiwum/`); długie wyjścia do pliku i `tail`/`grep`; przed zmianą styku – opis u dostawcy; najpierw graf wiedzy (`/graphify`), mapa plików – `docs/STRUKTURA.md`; graf to skrót, nie źródło prawdy. Centrum ma własny początek sesji (bez bloku S).
 
 **Niepodważalne (B)**
 1. Emisja nie pada przez nasz błąd.
@@ -45,7 +45,7 @@ Zmiana zasady pakietu: (1) blok w CG System, (2) `tools/sync-zasady.sh` w Artist
 
 **Gemini (C)** – Claude dowodzi i jako jedyny pisze kod; Gemini redaguje wskazane `.md`, uruchamia bramkę, streszcza; próg opłacalności; weryfikacja diffu i bramki przez Claude; nigdy `--yolo`. Szczegóły: `docs/AGENCI.md`.
 
-**Commity (D)** – jedna zmiana = jeden commit po polsku, tylko zielone stany; pliki jawnie (`git add ścieżka`); bez `target/`, plików wygenerowanych, zrzutów, logów, `.env` i ich kopii, sekretów (Z13); commit i push tylko na prośbę.
+**Commity (D)** – jedna zmiana = jeden commit po polsku, tylko zielone stany; temat do ~90 znaków, szczegóły w treści; pliki jawnie (`git add ścieżka`); bez `target/`, plików wygenerowanych, zrzutów, logów, `.env` i ich kopii, sekretów (Z13); commit i push tylko na prośbę.
 
 ## 3. Zasady wspólne wynikające z aplikacji
 
@@ -85,3 +85,4 @@ Każda z tych zasad była zapisana osobno w dwóch albo trzech aplikacjach, inny
 - Nowa zasada dotycząca więcej niż jednej aplikacji – od razu do bloku (CG System), nie do „Tego projektu” dwóch repo.
 - Zasada w bloku podaje regułę; pliki, w których ją widać, wymienia wiersz „Miejsca zasad pakietu w tym repo” w każdej aplikacji.
 - Po zmianie bloku – wiersz w §2 tego pliku; nowa zasada z wzorca aplikacji – kolejny numer Z w §3 (numerów nie używa się ponownie).
+- **Koszt kontekstu** (odchudzenie 2026-11-28): `CLAUDE.md` wczytuje się w każdej sesji, `AGENTS.md` – w każdym zleceniu Gemini. Trzymaj w nich reguły i miejsca, nie opis działania (ten jest w DOKUMENTACJI) ani mapę plików (`docs/STRUKTURA.md`); nie powtarzaj w „Tego projektu” reguły z bloku – tylko pliki i wyjątki repo. Opisy zrobionych punktów planów i zamknięte analizy – do `docs/plany/archiwum/`. Rozmiary po odchudzeniu: CG System 32 → 21 KB, Artist 27 → 19 KB, Playout 44 → 26 KB, centrum 16 → 9 KB; `PLAN-mcr.md` 81 → 26 KB.

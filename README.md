@@ -36,6 +36,7 @@ Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada p
 | Plany | [docs/plany](https://github.com/sdorpl/VizRS-CG-System/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Artist/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Playout/tree/main/docs/plany) |
 | Wydania (pliki do pobrania) | [releases](https://github.com/sdorpl/VizRS-CG-System/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Playout/releases) |
 | Zasady pracy (ludzie i agenci) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CLAUDE.md), [AGENCI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/AGENCI.md) – źródło zasad pakietu | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CLAUDE.md) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CLAUDE.md) |
+| Mapa plików | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STRUKTURA.md) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STRUKTURA.md) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STRUKTURA.md) |
 
 ### Jak utrzymywać to repozytorium
 
@@ -348,13 +349,17 @@ Połączenie zakończone 2026-11-16:
 - **P3**: stosy s1 i s2 przełączone (Portainer: `COMPOSE_PROFILES=grafika,ingest`, „Re-pull image”), pierwsze wspólne wydanie **26.11.11** na obu serwerach.
 - **P4**: repo `sdorpl/VizRS-Live-Playout` zarchiwizowane, katalog lokalny `VizRS CG Playout` (dawniej `VirtRS CG Playout`), kopie wspólnego kodu i zasad bez odwołań do VizRS Live.
 
-### Stan prac i otwarte plany (2026-11-28)
+### Stan prac i otwarte plany
 
-Bieżący stan każdej aplikacji jest w jej `docs/STATUS.md`, plany – w `docs/plany/README.md` (CG System, CG Playout) i `docs/README.md` (CG Artist). W skrócie:
-- **VizRS CG System 26.11.13** – renderer natywny: reszta ruchu (3D, efekty tekstu, pętle, tło) i efektów, pomiar na Ampere A1, `renderer: auto` domyślnie (PLAN-native N3–N5); do decyzji: `.cgpack` w Ruście (A5), usunięcie `/artist` (T3, 3.0), paczka macOS, GTK 4.
-- **VizRS CG Artist 26.11.12** – import `.cgpack` w Ruście (S6/A5, decyzja), ręczne sprawdzenie i podpis paczek Windows/macOS, drobne luki okna; Android później.
-- **VizRS CG Playout 26.11.36** – PLAN-mcr K1–K24 wydany (26.11.36: nagła emisja live – Refresh zamiast Reset, okno przejęcia z datą, „zachowaj odcinek”); sloty na żywo i nagła emisja z OBS sprawdzone ręcznie (2026-11-28); test Plexa usunięty (Q1 zamknięte); do zrobienia: K25 – kreator szablonu dnia; odłożone: ramówka dnia (PLAN-mcr §7.3), D3 (CG Playout przestaje pisać do legacy); D4 zamknięte; próba ErsatzTV Next odrzucona 2026-11-28 (legacy ma Next w sobie).
-- Plan porządkowania (P0–P4) i plan refaktoryzacji – zakończone.
+Stan każdej aplikacji – **tylko w jej repozytorium** (jedno źródło stanu; centrum go nie powtarza i nie aktualizuje przy zmianie punktu planu):
+
+| Aplikacja | Bieżący etap i następne | Plany |
+|---|---|---|
+| VizRS CG System | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md) | [docs/plany/](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/plany/README.md) |
+| VizRS CG Artist | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md) | [docs/README.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/README.md) |
+| VizRS CG Playout | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md) | [docs/plany/](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/plany/README.md) (panel: PLAN-mcr) |
+
+Wydane wersje i minimalne wersje sąsiadów – [ZGODNOSC.md](ZGODNOSC.md). Plany wielu aplikacji naraz: renderer natywny (PLAN-native w CG System, wykonanie w CG System i CG Playout), oddzielenie Artist (PLAN-artist-osobny w CG System); plan porządkowania (P0–P4) i plan refaktoryzacji – zakończone.
 
 ## Licencja
 
