@@ -1,6 +1,6 @@
 # PLAN – okna pakietu VizRS na GTK 4 (Linux)
 
-Stan: **propozycja (2026-11-29), kod nieruszony.** Czeka na decyzje z §5. Zastępuje plan tylko dla CG System z 2026-11-01 (`docs/plany/PLAN-gtk4.md` w VizRS CG System, sprzed przejścia `vizrs-shell` na Tauri 2).
+Stan: **K0 zrobione (2026-11-29)** – Tauri 2.13 w trzech oknach, wydane (§6); K1 trwa (także powrót `tauri-plugin-dialog` na crates.io), K2–K5 czekają na Tauri z GTK 4. Zastępuje plan tylko dla CG System z 2026-11-01 (`docs/plany/PLAN-gtk4.md` w VizRS CG System, sprzed przejścia `vizrs-shell` na Tauri 2).
 
 ## 1. Czego dotyczy
 
@@ -54,8 +54,8 @@ Jeden etap = jedna sesja i jeden commit w każdym repo, którego dotyczy. Stan e
 
 | Etap | Co | Wymaga | Gotowe, gdy | Stan |
 |---|---|---|---|---|
-| **K0** | Tauri 2.13 w trzech oknach: `cargo update`, bezpośrednia zależność `webkit2gtk` "2.0" → "3", przegląd API w `window.rs` (`with_webview`), bramki okien (`shell.js`, `native-smoke.js`, `okno.js`, `okno.cjs`), AppImage i `.deb` | D2 | `cargo audit` bez *unsound* `glib`; okna działają na Linux, Windows i macOS w CI; ręczna próba skali ułamkowej i NVIDIA bez regresji | do zrobienia |
-| **K1** | Obserwacja upstream: tauri#14684, wry#1474/#1767, tao#1104 i wydania Tauri. Przegląd przy każdym wydaniu Tauri, ślad w tej tabeli | – | jest wydany Tauri (stabilny albo beta) z GTK 4 i WebKitGTK 6.0 | trwa |
+| **K0** | Tauri 2.13 w trzech oknach: `cargo update`, bezpośrednia zależność `webkit2gtk` "2.0" → "3", przegląd API w `window.rs` (`with_webview`), bramki okien (`shell.js`, `native-smoke.js`, `okno.js`, `okno.cjs`), AppImage i `.deb` | D2 | `cargo audit` bez *unsound* `glib`; okna działają na Linux, Windows i macOS w CI; ręczna próba skali ułamkowej i NVIDIA bez regresji | Tauri 2.13.0 w `main` trzech repo, `webkit2gtk` 3 bez zmian w `window.rs`; `tauri-plugin-dialog` z gita (`[patch.crates-io]`, PR plugins-workspace#3779, `rfd` 0.18 – wydana 2.8.4 ciągnie `gtk` 0.18; decyzja użytkownika); lokalnie (Linux, xvfb) zielone: clippy, testy, `shell.js` 16, `native-smoke.js`, Artist `smoke.js` i `okno.js` 74, `okno.cjs`, `paczka.cjs`; `cargo audit` – bez *unsound*, zostają 4 „unmaintained”. **Próba ręczna (2026-11-29, KDE Plasma Wayland, skala 1,25, Quadro P400, sterownik 580):** trzy okna na 2.13 i – dla porównania – na 2.12.5 z tego samego kodu, po dwa przebiegi: tryb `auto` – XWayland, akceleracja NVIDIA (DMA-BUF, Skia na CPU), `devicePixelRatio` 1,25, animacja 60,3–60,8 kl./s, najdłuższa klatka 18–19 ms, bez awarii; `VIZRS_GPU=wayland` – `devicePixelRatio` 2 (zaokrąglenie GTK 3), 60,4–60,8 kl./s, bez błędu protokołu; obie wersje identycznie, rozmiary okien bez zmian. CI trzech repo zielone (Linux, Windows, macOS, AppImage, `.deb`, instalatory). **Zrobione – wydania VizRS CG System 26.11.16, VizRS CG Artist 26.11.14, VizRS CG Playout 26.11.40 (2026-11-29).** Zostaje: po wydaniu `tauri-plugin-dialog` z `rfd` 0.18 – usunąć łatkę `[patch.crates-io]` w trzech oknach (śledzi K1) |
+| **K1** | Obserwacja upstream: tauri#14684, wry#1474/#1767, tao#1104, plugins-workspace#3779 (`tauri-plugin-dialog` z `rfd` 0.18 – po wydaniu usunąć łatkę z K0) i wydania Tauri. Przegląd przy każdym wydaniu Tauri, ślad w tej tabeli | – | jest wydany Tauri (stabilny albo beta) z GTK 4 i WebKitGTK 6.0 | trwa |
 | **K2** | Pomiar na prototypie z wydanym Tauri GTK 4 (gałąź, bez wydania): skala 100/125/150 % na KDE i GNOME Wayland, NVIDIA i Intel/AMD, DMA-BUF, przezroczyste `/output`, podgląd GStreamer okna panelu, pisownia `pl_PL`, zasobnik i skróty globalne | K1 | tabela wyników w tym planie; decyzja „idziemy / czekamy” | – |
 | **K3** | Kod: moduły wspólne w CG System (`gpu.rs` – zmienne WebKitGTK 6, `scale.rs` – XWayland zbędny, jeśli K2 to potwierdzi; `window.rs` – API `webkit6`), potem `sync-cg.sh` w Artist i `sync-ui.sh` w CG Playout | K2 „idziemy”, D1 | bramki trzech okien zielone lokalnie | – |
 | **K4** | Paczki i CI: akcja `webkit-deps` (`libgtk-4-dev`, `libwebkitgtk-6.0-dev`), obraz bazowy AppImage i `.deb`/`.rpm` (zależności), xvfb w testach okien, `check-appimage.sh` (GStreamer) | K3, D4 | CI trzech repo zielone, AppImage uruchomiony na najstarszej wspieranej dystrybucji | – |
@@ -71,4 +71,6 @@ Jeden etap = jedna sesja i jeden commit w każdym repo, którego dotyczy. Stan e
 
 ## 8. Najbliższy krok
 
-K0: niezależny od GTK 4 i od razu usuwa jedyne ostrzeżenie *unsound* w oknach. Potem K1 trwa w tle (`audit.yml` co tydzień i ta tabela), a K2 rusza dopiero, gdy wyjdzie Tauri z GTK 4.
+> **Wyjątek od D1 (decyzja użytkownika 2026-11-29):** K0 bierze `tauri-plugin-dialog` z niescalonego PR plugins-workspace#3779 (commit `c8de3d8`, tylko podbicie `rfd` do 0.18), bo wydana wtyczka nie łączy się z Tauri 2.13. D1 dotyczy GTK 4 (wry/tao) i zostaje bez zmian. Łatkę usuwa się, gdy wyjdzie `tauri-plugin-dialog` z `rfd` 0.18.
+
+K0 zrobione (wydania 2026-11-29). Teraz K1 trwa w tle (`audit.yml` co tydzień i ta tabela), a K2 rusza dopiero, gdy wyjdzie Tauri z GTK 4.
