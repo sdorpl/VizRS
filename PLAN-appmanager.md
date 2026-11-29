@@ -53,12 +53,20 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 - **Uruchamianie**: Linux – `/usr/lib/vizrs/vizrs-window trio`, `/usr/bin/vizrs-cg-artist`, AppImage z `/opt/vizrs`;
   Windows – program z katalogu instalacji; macOS – `open -a`.
 
+- **Wybór paczki na Linuksie (26.11.3):** lista na karcie – `.deb` albo `.rpm` (zależnie od systemu) i AppImage, gdy obie są
+  w wydaniu; wybór zapamiętany w `appmanager.json` (katalog konfiguracji pakietu: Linux `~/.config/vizrs`, Windows
+  `%APPDATA%\VizRS`, macOS `~/Library/Application Support/VizRS`). Aktualizacja domyślnie tym formatem, w którym aplikacja
+  jest zainstalowana; inny format = ostrzeżenie „druga kopia obok – starą usuń”.
+- **Instalator Windows AppManagera (26.11.3):** Inno Setup (`appmanager/packaging/windows.iss`), domyślnie dla bieżącego
+  użytkownika (`%LOCALAPPDATA%\Programs\VizRS AppManager`, bez administratora), „dla wszystkich” do wyboru; skrót w Menu
+  Start i wpis w Programach i funkcjach; statyczny CRT. CI instaluje go, sprawdza skrót i wpis, odinstalowuje.
+
 ## 4. Etapy
 
 | Etap | Co | Wymaga | Stan |
 |---|---|---|---|
 | **E1** | Katalog, instalacja systemowa, uruchamianie; wygląd pakietu; CI (Linux, Windows, macOS) | A1–A5 | **zrobione – 26.11.1 (2026-11-29)**: lokalnie fmt, clippy, 11 testów, test sieciowy (pobranie i SHA-256 z wydania Trio), zrzuty okna pod xvfb. **Do próby ręcznej:** instalacja w systemie na każdym systemie (okno hasła / UAC), uruchamianie z instalacji |
-| **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | – |
+| **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | **zrobione – 26.11.3**: sprawdzanie przy starcie i co 6 h (stopka: „następne sprawdzenie za …”), „Aktualizuj wszystko (n)” – kolejka, po jednej instalacji naraz („Usuń z kolejki”); działająca aplikacja – aktualizacja zaraz po jej zamknięciu (sprawdzanie co 3 s, „Anuluj”); powiadomienie raz na wersję (Linux `notify-send`, macOS Centrum powiadomień, Windows – okno prosi o uwagę w pasku zadań), wersje w `appmanager.json` |
 | **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | – |
 | **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | – |
 | **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, AppImage od 26.11.2, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory, AppImage – `--version` z paczki), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |

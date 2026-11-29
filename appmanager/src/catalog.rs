@@ -33,6 +33,19 @@ impl Kind {
             Kind::Dmg => ".dmg",
         }
     }
+
+    /// Zapis w ustawieniach (wybór formatu na Linuksie).
+    pub fn key(self) -> &'static str {
+        match self {
+            Kind::Deb => "deb",
+            Kind::Rpm => "rpm",
+            Kind::AppImage => "appimage",
+            Kind::InnoSetup => "inno",
+            Kind::Msi => "msi",
+            Kind::Nsis => "nsis",
+            Kind::Dmg => "dmg",
+        }
+    }
 }
 
 pub struct App {
@@ -170,6 +183,11 @@ impl App {
                     .map(|(k, pat)| (*k, pat.replace("{v}", v)))
             })
             .collect()
+    }
+
+    /// Paczki dla systemu, które są w wydaniu (wybór na Linuksie: `.deb` / `.rpm` albo AppImage).
+    pub fn available(&self, p: &Platform, v: &str, has: impl Fn(&str) -> bool) -> Vec<(Kind, String)> {
+        self.packages_for(p, v).into_iter().filter(|(_, n)| has(n)).collect()
     }
 
     /// Pierwsza paczka dla systemu, która jest w wydaniu (starsze wydania nie mają np. `.deb` okna panelu);

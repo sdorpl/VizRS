@@ -43,6 +43,11 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo test --locked -- --ignored
       - run: cargo build --release --locked
+      - name: Instalator Windows – instalacja, skrót w Menu Start, deinstalacja
+        if: runner.os == 'Windows'
+        working-directory: .
+        shell: pwsh
+        run: appmanager/packaging/windows.ps1 -Version 0.0.0 -Test
       - name: --version
         run: |
           b=target/release/vizrs-appmanager; [ -f "$b.exe" ] && b="$b.exe"

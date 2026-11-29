@@ -1,15 +1,36 @@
 //! Okno AppManagera: karta na każdą aplikację (stan, wersje, paczka, Zainstaluj / Aktualizuj / Otwórz).
 //! Sieć, instalacja i wykrywanie idą w wątkach; okno dostaje wyniki kanałem i nigdy nie czeka.
+//!
+//! Aktualizacje (E2): sprawdzanie przy starcie i co 6 godzin, powiadomienie systemowe o nowej wersji (raz na wersję),
+//! „Aktualizuj wszystko” – kolejka, po jednej instalacji naraz (każda może pytać o hasło administratora); działająca
+//! aplikacja jest aktualizowana zaraz po jej zamknięciu (do tego czasu karta czeka, z „Anuluj”).
+//! Na Linuksie operator wybiera format paczki (`.deb` / `.rpm` albo AppImage); wybór jest zapamiętany, a aktualizacja
+//! domyślnie idzie formatem, w którym aplikacja jest zainstalowana.
 
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Sense, Stroke, TextureHandle, Vec2};
 
-use crate::catalog::{App, APPS};
-use crate::platform::Platform;
+use crate::catalog::{App, Kind, APPS};
+use crate::platform::{Os, Platform};
 use crate::release::{self, Release};
+use crate::settings::Settings;
 use crate::system::{self, Installed};
 use crate::theme::{self, semibold};
+
+/// Paczka do wyboru: rodzaj, plik, rozmiar.
+type Pkg = (Kind, String, u64);
+/// Wybrana paczka; rozmiar `None` – pliku nie ma w wydaniu.
+type Picked = (Kind, String, Option<u64>);
+
+/// Co ile sprawdzać nowe wydania, gdy okno jest otwarte.
+const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// Co ile sprawdzać, czy aplikacja czekająca na aktualizację już się zamknęła.
+const WAIT_POLL: Duration = Duration::from_secs(3);
 
 enum Msg {
     Detected(usize, Option<Installed>),
@@ -25,6 +46,11 @@ struct Card {
     latest: Option<Result<Release, String>>,
     /// trwa instalacja: postęp 0..1 (ujemny – bez znanego postępu) i opis kroku
     job: Option<(f32, String)>,
+    /// przerwanie czekania na zamknięcie aplikacji
+    cancel: Option<Arc<AtomicBool>>,
+    queued: bool,
+    /// wybrany format paczki (Linux); `None` – zainstalowany albo zapamiętany
+    choice: Option<Kind>,
     note: Option<(bool, String)>,
 }
 
@@ -36,6 +62,11 @@ pub struct Manager {
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     status: String,
+    settings: Settings,
+    queue: VecDeque<usize>,
+    last_check: Instant,
+    /// trwa sprawdzanie zainstalowanych i wydań (po nim – powiadomienia)
+    checking: bool,
 }
 
 fn texture(ctx: &egui::Context, name: &str, png_bytes: &[u8]) -> TextureHandle {
@@ -43,6 +74,20 @@ fn texture(ctx: &egui::Context, name: &str, png_bytes: &[u8]) -> TextureHandle {
         .map(|(w, h, rgba)| egui::ColorImage::from_rgba_unmultiplied([w, h], &rgba))
         .unwrap_or_else(|| egui::ColorImage::new([1, 1], vec![Color32::TRANSPARENT]));
     ctx.load_texture(name, img, egui::TextureOptions::LINEAR)
+}
+
+fn kind_from_key(k: &str) -> Option<Kind> {
+    [
+        Kind::Deb,
+        Kind::Rpm,
+        Kind::AppImage,
+        Kind::InnoSetup,
+        Kind::Msi,
+        Kind::Nsis,
+        Kind::Dmg,
+    ]
+    .into_iter()
+    .find(|x| x.key() == k)
 }
 
 impl Manager {
@@ -59,9 +104,17 @@ impl Manager {
             tx,
             rx,
             status: String::new(),
+            settings: Settings::load(),
+            queue: VecDeque::new(),
+            last_check: Instant::now(),
+            checking: false,
         };
         m.refresh(&cc.egui_ctx);
         m
+    }
+
+    fn busy(&self) -> bool {
+        self.cards.iter().any(|c| c.job.is_some())
     }
 
     fn refresh(&mut self, ctx: &egui::Context) {
@@ -69,6 +122,8 @@ impl Manager {
             self.status = "Ten system albo procesor nie jest obsługiwany przez paczki pakietu VizRS.".into();
             return;
         };
+        self.last_check = Instant::now();
+        self.checking = true;
         self.status = "Sprawdzam zainstalowane aplikacje i najnowsze wydania…".into();
         for (i, card) in self.cards.iter_mut().enumerate() {
             if card.job.is_some() {
@@ -87,12 +142,56 @@ impl Manager {
         }
     }
 
+    /// Paczki do wyboru (są w wydaniu) i wybrana: wybór na karcie, format instalacji, zapamiętany, pierwsza z listy.
+    fn packages(&self, i: usize) -> (Vec<Pkg>, Option<Picked>) {
+        let (Some(p), Some(Ok(rel))) = (self.platform, self.cards[i].latest.as_ref()) else {
+            return (Vec::new(), None);
+        };
+        let app = &APPS[i];
+        let v = rel.version.as_str();
+        let opts: Vec<Pkg> = app
+            .available(&p, v, |n| rel.asset(n).is_some())
+            .into_iter()
+            .filter_map(|(k, n)| rel.asset(&n).map(|a| (k, n.clone(), a.size)))
+            .collect();
+        let c = &self.cards[i];
+        let want = c
+            .choice
+            .or(c.installed.as_ref().and_then(|x| x.kind))
+            .or_else(|| self.settings.linux_kind.get(app.id).and_then(|k| kind_from_key(k)));
+        let picked = pick(&opts, want)
+            .map(|(k, n, s)| (*k, n.clone(), Some(*s)))
+            // nic z listy w wydaniu – pierwsza paczka dla systemu (komunikat o braku pliku)
+            .or_else(|| app.package_in(&p, v, |_| false).map(|(k, n)| (k, n, None)));
+        (opts, picked)
+    }
+
+    /// Instalacja albo aktualizacja; gdy trwa inna – do kolejki.
     fn install(&mut self, ctx: &egui::Context, i: usize) {
+        if self.cards[i].job.is_some() || self.cards[i].queued {
+            return;
+        }
+        if self.busy() {
+            self.cards[i].queued = true;
+            self.cards[i].note = None;
+            self.queue.push_back(i);
+            return;
+        }
+        self.start(ctx, i);
+    }
+
+    fn start(&mut self, ctx: &egui::Context, i: usize) {
         let (Some(p), Some(Ok(rel))) = (self.platform, self.cards[i].latest.clone()) else {
             return;
         };
+        let Some((kind, name, _)) = self.packages(i).1 else {
+            return;
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
         let card = &mut self.cards[i];
+        card.queued = false;
         card.note = None;
+        card.cancel = Some(cancel.clone());
         card.job = Some((-1.0, "Przygotowanie…".into()));
         let (tx, ctx) = (self.tx.clone(), ctx.clone());
         std::thread::spawn(move || {
@@ -102,17 +201,19 @@ impl Manager {
                 ctx.request_repaint();
             };
             let res = (|| -> Result<String, String> {
-                let (kind, name) = app
-                    .package_in(&p, rel.version.as_str(), |n| rel.asset(n).is_some())
-                    .ok_or("brak paczki dla tego systemu")?;
                 let asset = rel
                     .asset(&name)
                     .ok_or_else(|| format!("w wydaniu nie ma pliku {name}"))?;
-                if system::running(app, &p) {
-                    return Err(format!(
-                        "{} działa – zamknij go przed instalacją (działającej aplikacji nie podmieniamy)",
-                        app.name
-                    ));
+                // działającej aplikacji nie podmieniamy – czekamy, aż operator ją zamknie
+                while system::running(app, &p) {
+                    if cancel.load(Ordering::Relaxed) {
+                        return Err("aktualizacja anulowana".into());
+                    }
+                    step(
+                        -1.0,
+                        format!("{} działa – zaktualizuję zaraz po jej zamknięciu…", app.name),
+                    );
+                    std::thread::sleep(WAIT_POLL);
                 }
                 step(-1.0, "Pobieram sumy kontrolne…".into());
                 let sums = release::sums(&rel)?;
@@ -148,6 +249,14 @@ impl Manager {
         });
     }
 
+    fn update_all(&mut self, ctx: &egui::Context) {
+        for i in 0..self.cards.len() {
+            if update_available(&self.cards[i]) && self.packages(i).1.is_some_and(|(_, _, s)| s.is_some()) {
+                self.install(ctx, i);
+            }
+        }
+    }
+
     fn open(&mut self, i: usize) {
         let (Some(p), Some(inst)) = (self.platform, self.cards[i].installed.clone()) else {
             return;
@@ -159,7 +268,17 @@ impl Manager {
         });
     }
 
-    fn pump(&mut self) {
+    fn choose(&mut self, i: usize, k: Kind) {
+        self.cards[i].choice = Some(k);
+        self.settings
+            .linux_kind
+            .insert(APPS[i].id.to_string(), k.key().to_string());
+        if let Err(e) = self.settings.save() {
+            self.status = format!("Nie zapisano wyboru paczki: {e}");
+        }
+    }
+
+    fn pump(&mut self, ctx: &egui::Context) {
         while let Ok(m) = self.rx.try_recv() {
             match m {
                 Msg::Detected(i, inst) => {
@@ -169,27 +288,67 @@ impl Manager {
                 Msg::Latest(i, r) => self.cards[i].latest = Some(r),
                 Msg::Progress(i, f, s) => self.cards[i].job = Some((f, s)),
                 Msg::Done(i, r) => {
-                    self.cards[i].job = None;
+                    let c = &mut self.cards[i];
+                    c.job = None;
+                    c.cancel = None;
                     self.status = match &r {
                         Ok(s) => s.clone(),
                         Err(e) => format!("{}: {e}", APPS[i].name),
                     };
-                    self.cards[i].note = Some(match r {
+                    c.note = Some(match r {
                         Ok(s) => (true, s),
                         Err(e) => (false, e),
                     });
+                    if let Some(next) = self.queue.pop_front() {
+                        self.start(ctx, next);
+                    }
                 }
             }
         }
-        if self.cards.iter().all(|c| c.detected && c.latest.is_some()) && self.status.starts_with("Sprawdzam") {
+        if self.checking && self.cards.iter().all(|c| c.detected && c.latest.is_some()) {
+            self.checking = false;
             let upd = self.cards.iter().filter(|c| update_available(c)).count();
             self.status = match upd {
-                0 => "Wszystko sprawdzone.".into(),
+                0 => "Brak aktualizacji.".into(),
                 1 => "Jest 1 aktualizacja.".into(),
                 n => format!("Aktualizacje: {n}."),
             };
+            self.notify_new(ctx);
         }
     }
+
+    /// Powiadomienie o nowych wersjach – raz na wersję (zapamiętane w ustawieniach).
+    fn notify_new(&mut self, ctx: &egui::Context) {
+        let mut fresh = Vec::new();
+        for (i, c) in self.cards.iter().enumerate() {
+            if !update_available(c) {
+                continue;
+            }
+            let Some(Ok(rel)) = &c.latest else { continue };
+            let v = rel.version.as_str().to_string();
+            if self.settings.notified.get(APPS[i].id) != Some(&v) {
+                fresh.push(format!("{} {v}", APPS[i].name));
+                self.settings.notified.insert(APPS[i].id.to_string(), v);
+            }
+        }
+        if fresh.is_empty() {
+            return;
+        }
+        system::notify(
+            "VizRS AppManager – aktualizacje",
+            &format!("Nowe wersje: {}", fresh.join(", ")),
+        );
+        ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+            egui::UserAttentionType::Informational,
+        ));
+        let _ = self.settings.save();
+    }
+}
+
+/// Wybór paczki: chciany format, jeśli jest w wydaniu, inaczej pierwsza z listy (paczka systemowa przed AppImage).
+fn pick(opts: &[Pkg], want: Option<Kind>) -> Option<&Pkg> {
+    want.and_then(|w| opts.iter().find(|(k, _, _)| *k == w))
+        .or(opts.first())
 }
 
 fn update_available(c: &Card) -> bool {
@@ -242,13 +401,26 @@ fn secondary(text: &str) -> egui::Button<'static> {
         .min_size(Vec2::new(0.0, 32.0))
 }
 
+fn mb(b: u64) -> f64 {
+    b as f64 / 1_048_576.0
+}
+
 impl eframe::App for Manager {
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = &root.ctx().clone();
-        self.pump();
-        if ctx.input(|i| i.key_pressed(egui::Key::F5)) {
+        self.pump(ctx);
+        if ctx.input(|i| i.key_pressed(egui::Key::F5)) && !self.checking {
             self.refresh(ctx);
         }
+        if !self.checking && !self.busy() && self.last_check.elapsed() >= CHECK_EVERY {
+            self.refresh(ctx);
+        }
+        // okno budzi się co minutę (sprawdzanie co 6 h) – bez zdarzeń egui nie rysuje
+        ctx.request_repaint_after(Duration::from_secs(60));
+
+        let updates: Vec<usize> = (0..self.cards.len())
+            .filter(|&i| update_available(&self.cards[i]) && self.cards[i].job.is_none() && !self.cards[i].queued)
+            .collect();
 
         egui::Panel::top("bar")
             .frame(
@@ -266,13 +438,20 @@ impl eframe::App for Manager {
                     ui.label(RichText::new(" AppManager").size(18.0).color(theme::TEXT2));
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let busy = self.cards.iter().any(|c| !c.detected || c.latest.is_none());
                         if ui
-                            .add_enabled(!busy, secondary("Odśwież"))
-                            .on_hover_text("Sprawdź ponownie wersje (F5)")
+                            .add_enabled(!self.checking, secondary("Odśwież"))
+                            .on_hover_text("Sprawdź ponownie wersje (F5); samo co 6 godzin")
                             .clicked()
                         {
                             self.refresh(ctx);
+                        }
+                        if !updates.is_empty()
+                            && ui
+                                .add(primary(&format!("Aktualizuj wszystko ({})", updates.len())))
+                                .on_hover_text("Po kolei; działające aplikacje – zaraz po ich zamknięciu")
+                                .clicked()
+                        {
+                            self.update_all(ctx);
                         }
                         let label = self
                             .platform
@@ -309,6 +488,14 @@ impl eframe::App for Manager {
                                 .size(12.0)
                                 .color(theme::DIM),
                         );
+                        let mins = (CHECK_EVERY.saturating_sub(self.last_check.elapsed()).as_secs() / 60) as u32;
+                        if !self.checking {
+                            ui.label(
+                                RichText::new(format!("następne sprawdzenie za {} h {} min", mins / 60, mins % 60))
+                                    .size(12.0)
+                                    .color(theme::DIM),
+                            );
+                        }
                     });
                 });
             });
@@ -351,6 +538,16 @@ impl eframe::App for Manager {
                             Action::Install => self.install(ctx, i),
                             Action::Open => self.open(i),
                             Action::Releases => system::open_url(&APPS[i].releases_url()),
+                            Action::Choose(k) => self.choose(i, k),
+                            Action::Cancel => {
+                                if let Some(c) = &self.cards[i].cancel {
+                                    c.store(true, Ordering::Relaxed);
+                                }
+                            }
+                            Action::Unqueue => {
+                                self.queue.retain(|&x| x != i);
+                                self.cards[i].queued = false;
+                            }
                         }
                     }
                 });
@@ -362,12 +559,17 @@ enum Action {
     Install,
     Open,
     Releases,
+    Choose(Kind),
+    Cancel,
+    Unqueue,
 }
 
 impl Manager {
     fn card_ui(&self, ui: &mut egui::Ui, i: usize, w: f32) -> Option<Action> {
         let app: &App = &APPS[i];
         let c = &self.cards[i];
+        let (opts, pkg) = self.packages(i);
+        let linux = self.platform.is_some_and(|p| p.os == Os::Linux);
         let mut act = None;
         Frame::new()
             .fill(theme::PANEL)
@@ -440,22 +642,18 @@ impl Manager {
                 ui.label(RichText::new(app.about).color(theme::TEXT2).size(13.0));
                 ui.add_space(4.0);
 
+                let key = |ui: &mut egui::Ui, k: &str| {
+                    ui.allocate_ui_with_layout(Vec2::new(78.0, 16.0), Layout::left_to_right(Align::Center), |ui| {
+                        ui.set_min_width(78.0);
+                        ui.label(RichText::new(k).size(12.0).color(theme::DIM));
+                    });
+                };
                 let row = |ui: &mut egui::Ui, k: &str, v: String, col: Color32| {
                     ui.horizontal(|ui| {
-                        ui.allocate_ui_with_layout(Vec2::new(78.0, 16.0), Layout::left_to_right(Align::Center), |ui| {
-                            ui.set_min_width(78.0);
-                            ui.label(RichText::new(k).size(12.0).color(theme::DIM));
-                        });
+                        key(ui, k);
                         ui.label(RichText::new(v).size(12.0).color(col));
                     });
                 };
-                let pkg = self
-                    .platform
-                    .zip(c.latest.as_ref().and_then(|r| r.as_ref().ok()))
-                    .and_then(|(p, rel)| {
-                        let (kind, name) = app.package_in(&p, rel.version.as_str(), |n| rel.asset(n).is_some())?;
-                        Some((kind, name.clone(), rel.asset(&name).map(|a| a.size)))
-                    });
                 match &c.latest {
                     None => row(ui, "najnowsza", "sprawdzam…".into(), theme::DIM),
                     Some(Err(e)) => row(ui, "najnowsza", format!("błąd: {e}"), theme::RED_T),
@@ -466,24 +664,64 @@ impl Manager {
                         theme::TEXT,
                     ),
                 }
-                match (&pkg, &c.latest) {
-                    (Some((kind, _, Some(size))), _) => row(
-                        ui,
-                        "paczka",
-                        format!("{}  ·  {:.1} MB", kind.label(), *size as f64 / 1_048_576.0),
-                        theme::TEXT2,
-                    ),
-                    (Some((kind, name, None)), _) => row(
-                        ui,
-                        "paczka",
-                        format!("{} – brak {name} w wydaniu", kind.label()),
-                        theme::RED_T,
-                    ),
-                    (None, Some(Ok(_))) => row(ui, "paczka", "brak paczki dla tego systemu".into(), theme::DIM),
-                    _ => {}
+                // Linux z wyborem: `.deb` / `.rpm` albo AppImage
+                if linux && opts.len() > 1 && c.job.is_none() {
+                    ui.horizontal(|ui| {
+                        key(ui, "paczka");
+                        let cur = pkg.as_ref().map(|(k, _, _)| *k);
+                        let text = |k: Kind, s: u64| format!("{}  ·  {:.1} MB", k.label(), mb(s));
+                        let shown = opts
+                            .iter()
+                            .find(|(k, _, _)| Some(*k) == cur)
+                            .map(|(k, _, s)| text(*k, *s))
+                            .unwrap_or_default();
+                        egui::ComboBox::from_id_salt(("paczka", i))
+                            .selected_text(RichText::new(shown).size(12.0))
+                            .show_ui(ui, |ui| {
+                                for (k, _, s) in &opts {
+                                    if ui.selectable_label(Some(*k) == cur, text(*k, *s)).clicked() && Some(*k) != cur {
+                                        act = Some(Action::Choose(*k));
+                                    }
+                                }
+                            })
+                            .response
+                            .on_hover_text("Format instalacji; wybór jest zapamiętany");
+                    });
+                } else {
+                    match (&pkg, &c.latest) {
+                        (Some((kind, _, Some(size))), _) => row(
+                            ui,
+                            "paczka",
+                            format!("{}  ·  {:.1} MB", kind.label(), mb(*size)),
+                            theme::TEXT2,
+                        ),
+                        (Some((kind, name, None)), _) => row(
+                            ui,
+                            "paczka",
+                            format!("{} – brak {name} w wydaniu", kind.label()),
+                            theme::RED_T,
+                        ),
+                        (None, Some(Ok(_))) => row(ui, "paczka", "brak paczki dla tego systemu".into(), theme::DIM),
+                        _ => {}
+                    }
                 }
                 if let Some(inst) = &c.installed {
                     row(ui, "instalacja", inst.how.clone(), theme::TEXT2);
+                    // inny format niż zainstalowany – druga kopia obok (starą trzeba usunąć)
+                    if let (Some(have), Some((want, _, _))) = (inst.kind, &pkg) {
+                        if have != *want {
+                            row(
+                                ui,
+                                "uwaga",
+                                format!(
+                                    "{} zainstaluje drugą kopię obok {} – starą usuń",
+                                    want.label(),
+                                    have.label()
+                                ),
+                                theme::ACC_HI,
+                            );
+                        }
+                    }
                 }
 
                 ui.add_space(6.0);
@@ -498,7 +736,23 @@ impl Manager {
                             .desired_height(6.0)
                             .corner_radius(CornerRadius::same(3)),
                     );
-                    ui.label(RichText::new(label).size(12.0).color(theme::TEXT2));
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(label).size(12.0).color(theme::TEXT2));
+                        if label.contains("po jej zamknięciu") {
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.add(secondary("Anuluj")).clicked() {
+                                    act = Some(Action::Cancel);
+                                }
+                            });
+                        }
+                    });
+                } else if c.queued {
+                    ui.horizontal(|ui| {
+                        pill(ui, "w kolejce – po bieżącej instalacji", theme::BLUE_T, theme::INFO_BG);
+                        if ui.add(secondary("Usuń z kolejki")).clicked() {
+                            act = Some(Action::Unqueue);
+                        }
+                    });
                 } else {
                     ui.horizontal(|ui| {
                         let installable = pkg.as_ref().is_some_and(|(_, _, s)| s.is_some());
@@ -552,7 +806,23 @@ impl Manager {
                         });
                 }
             });
-        let _ = (theme::GREEN, theme::RED, theme::HOVER);
         act
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_wanted_kind_or_first() {
+        let opts: Vec<Pkg> = vec![(Kind::Deb, "a.deb".into(), 1), (Kind::AppImage, "a.AppImage".into(), 2)];
+        assert_eq!(pick(&opts, None).unwrap().0, Kind::Deb);
+        assert_eq!(pick(&opts, Some(Kind::AppImage)).unwrap().0, Kind::AppImage);
+        // zapamiętany .rpm na systemie z apt – nie ma go w wyborze, więc pierwsza paczka
+        assert_eq!(pick(&opts, Some(Kind::Rpm)).unwrap().0, Kind::Deb);
+        assert!(pick(&[], Some(Kind::Deb)).is_none());
+        assert_eq!(kind_from_key("appimage"), Some(Kind::AppImage));
+        assert_eq!(kind_from_key("zły"), None);
     }
 }

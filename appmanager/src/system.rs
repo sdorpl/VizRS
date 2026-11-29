@@ -25,6 +25,8 @@ pub struct Installed {
     pub how: String,
     /// program do uruchomienia (Windows, AppImage, macOS – `.app`)
     pub path: Option<PathBuf>,
+    /// format instalacji na Linuksie (aktualizacja domyślnie tym samym formatem)
+    pub kind: Option<Kind>,
 }
 
 const OPT: &str = "/opt/vizrs";
@@ -59,6 +61,7 @@ fn detect_linux(app: &App) -> Option<Installed> {
                     version: Version::parse(ver),
                     how: "pakiet .deb".into(),
                     path: None,
+                    kind: Some(Kind::Deb),
                 });
             }
         }
@@ -70,6 +73,7 @@ fn detect_linux(app: &App) -> Option<Installed> {
                 version: Version::parse(&v.replace('~', "-")),
                 how: "pakiet .rpm".into(),
                 path: None,
+                kind: Some(Kind::Rpm),
             });
         }
     }
@@ -80,6 +84,7 @@ fn detect_linux(app: &App) -> Option<Installed> {
             version: ver.as_deref().and_then(Version::parse),
             how: format!("AppImage w {OPT}"),
             path: Some(img),
+            kind: Some(Kind::AppImage),
         }
     })
 }
@@ -129,6 +134,7 @@ fn detect_windows(app: &App) -> Option<Installed> {
                 version: full.get("DisplayVersion").and_then(|v| Version::parse(v)),
                 how: format!("Programy i funkcje ({how})"),
                 path: exe,
+                kind: None,
             });
         }
     }
@@ -176,6 +182,7 @@ fn detect_macos(app: &App) -> Option<Installed> {
                 version: v.as_deref().and_then(Version::parse),
                 how: format!("{}", p.parent().unwrap_or(&p).display()),
                 path: Some(p),
+                kind: None,
             }
         })
 }
@@ -369,6 +376,40 @@ pub fn launch(app: &App, p: &Platform, inst: &Installed) -> Result<(), String> {
         let _ = child.wait();
     });
     Ok(())
+}
+
+/// Powiadomienie systemowe (Linux – `notify-send`, macOS – Centrum powiadomień). Bez narzędzia – nic
+/// (Windows: okno prosi o uwagę w pasku zadań – robi to interfejs). Tekst idzie jako argument, nie przez powłokę.
+pub fn notify(title: &str, body: &str) {
+    let r = if cfg!(target_os = "macos") {
+        Command::new("osascript")
+            .args([
+                "-e",
+                "on run argv",
+                "-e",
+                "display notification (item 2 of argv) with title (item 1 of argv)",
+                "-e",
+                "end run",
+                title,
+                body,
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+    } else if cfg!(target_os = "linux") {
+        Command::new("notify-send")
+            .args(["-a", "VizRS AppManager", "-i", "vizrs-appmanager", title, body])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+    } else {
+        return;
+    };
+    if let Ok(mut c) = r {
+        std::thread::spawn(move || {
+            let _ = c.wait();
+        });
+    }
 }
 
 /// Strona w przeglądarce systemowej – tylko adresy `https://github.com/sdorpl/…` z katalogu.

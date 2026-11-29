@@ -1,0 +1,31 @@
+# Instalator Windows VizRS AppManagera (Inno Setup) z appmanager\target\release\vizrs-appmanager.exe.
+#   pwsh appmanager/packaging/windows.ps1 -Version 26.11.3 [-Test]   (z katalogu głównego repo; wynik w dist\)
+# -Test: instalacja jak u użytkownika (cicha, dla bieżącego użytkownika), program i skrót w Menu Start, deinstalacja.
+# Wspólny dla CI (appmanager.yml, wersja 0.0.0) i wydania (appmanager-release.yml).
+param([Parameter(Mandatory)][string]$Version, [switch]$Test)
+$ErrorActionPreference = 'Stop'
+$exe = 'appmanager/target/release/vizrs-appmanager.exe'
+# bez VCRUNTIME140.dll (statyczny CRT, appmanager/.cargo/config.toml)
+$t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe))
+if ($t -match '(?i)vcruntime\d+\.dll|msvcp\d+\.dll') { throw "$exe wymaga $($Matches[0]) (Visual C++ Redistributable)" }
+iscc "/DAppVersion=$Version" appmanager/packaging/windows.iss
+if ($LASTEXITCODE -ne 0) { throw "iscc: kod $LASTEXITCODE" }
+$setup = Get-Item "dist/VizRS-AppManager-$Version-windows-x86_64-setup.exe"
+"instalator: $($setup.Name) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
+if (-not $Test) { return }
+$p = Start-Process -Wait -PassThru $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/LOG=am-install.log'
+if ($p.ExitCode -ne 0) { Get-Content am-install.log -Tail 30; throw "instalator: kod $($p.ExitCode)" }
+$app = "$env:LOCALAPPDATA\Programs\VizRS AppManager"
+if (-not (Test-Path "$app\vizrs-appmanager.exe")) { Get-Content am-install.log -Tail 30; throw "brak $app\vizrs-appmanager.exe" }
+$lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\VizRS AppManager.lnk"
+if (-not (Test-Path $lnk)) { throw "brak skrótu w Menu Start: $lnk" }
+$target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
+"skrót Menu Start → $target"
+if ($target -ne "$app\vizrs-appmanager.exe") { throw "skrót wskazuje $target" }
+$reg = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'VizRS AppManager*' }
+if (-not $reg) { throw 'brak wpisu w Programach i funkcjach' }
+"Programy i funkcje: $($reg.DisplayName) $($reg.DisplayVersion)"
+$p = Start-Process -Wait -PassThru "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+Start-Sleep 3
+if ($p.ExitCode -ne 0 -or (Test-Path "$app\vizrs-appmanager.exe") -or (Test-Path $lnk)) { throw 'deinstalacja nie usunęła programu albo skrótu' }
+'instalator: zainstalowany, skrót w Menu Start, odinstalowany'

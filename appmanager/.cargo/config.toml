@@ -1,0 +1,4 @@
+# Windows (MSVC): biblioteka C wkompilowana w program (statyczny CRT) – czysty Windows 10 nie ma Visual C++
+# Redistributable (VCRUNTIME140.dll). Jak w VizRS CG System (source/.cargo/config.toml). RUSTFLAGS zastępuje to ustawienie.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

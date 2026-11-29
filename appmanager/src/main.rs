@@ -8,6 +8,7 @@
 mod catalog;
 mod platform;
 mod release;
+mod settings;
 mod sha256;
 mod system;
 mod theme;
