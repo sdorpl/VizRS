@@ -158,7 +158,7 @@ stacji. Jedna wersja i jedno wydanie dla wszystkich składników.
 - **`vizrs-etv-client`** – klient elementu „script” ErsatzTV: przekazuje dane pozycji (tytuł, następna pozycja, czasy) do sidecara.
 - **VizRS Bridge** (C# / .NET 10) – wtyczka ładowana do ErsatzTV legacy: wykonuje komendy MediatR z białej listy (kanały, harmonogramy, playouty, media, sesje); kodu ErsatzTV nie zmienia.
 - **`vizrs-live`** *(CLI + web)* – serwer panelu (Rust, bez zależności) z wbudowanym interfejsem SPA, kontami operatorów i pośrednikiem do mostu i sidecara (`:8090`).
-- **Okno panelu** (`panel/desktop/`, Tauri 2, AppImage) *(okno natywne, tylko Linux)* – natywny klient panelu na serwerze dla stanowiska operatora: token i sesja konta zostają w programie; podgląd strumieni (GStreamer w paczce) i grafiki VizRS przez lokalnego pośrednika.
+- **Okno panelu** (`panel/desktop/`, Tauri 2: AppImage, instalator Windows, `.dmg` macOS) *(okno natywne)* – natywny klient panelu na serwerze dla stanowiska operatora: token i sesja konta zostają w programie; podgląd strumieni (GStreamer w paczce) i grafiki VizRS przez lokalnego pośrednika.
 - **Proxy widzów** (Caddy, `:8409`) – na zewnątrz tylko strumienie HLS / TS, listy M3U, EPG XMLTV i HDHomeRun; web GUI legacy i most zablokowane.
 - Obrazy Docker: `vizrs-cg`, `vizrs-seed` (dane startowe), `vizrs-live`, `vizrs-live-legacy` (ErsatzTV z mostem); stos compose z profilami `grafika` i `ingest`.
 
@@ -198,7 +198,7 @@ który trzyma token lub sesję konta (strona w oknie ich nie zna).
 |---|---|---|---|---|---|
 | **VizRS Trio** (`vizrs-shell`) | CG System | okno Trio i podglądu wyjścia; bez serwera zdalnego uruchamia lokalny `vizrs` jako osobny proces (awaria okna nie zdejmuje anteny), z `--connect` łączy się z serwerem zdalnym (token albo konto panelu); zasobnik, skróty globalne TAKE / CONTINUE / OUT, wiele monitorów | AppImage `VizRS-Trio-…-x86_64.AppImage`, `vizrs_…_amd64.deb`, archiwum `.tar.gz` (x86_64) | instalator `VizRS-Trio-…-windows-x86_64-setup.exe` (Menu Start, bez uprawnień administratora albo dla wszystkich), archiwum `.zip` | archiwum `.tar.gz` (Apple Silicon, arm64) z binarkami `vizrs`, `vizrs-shell` – bez paczki `.app` / `.dmg` |
 | **VizRS CG Artist** (`vizrs-cg-artist`) | CG Artist | edytor scen i animacji; działa lokalnie bez serwera albo na serwerze zdalnym `vizrs`; otwiera pliki `.cgpack` | `.deb`, `.rpm`, AppImage (x86_64) | `.msi` i instalator `.exe` (x86_64) | `.dmg` (Apple Silicon, aarch64) |
-| **Okno panelu VizRS CG Playout** (`vizrs-live-desktop`) | CG Playout | natywny klient panelu kanału na serwerze (token albo konto operatora); podgląd strumieni (GStreamer w paczce) i grafiki VizRS `/output` przez lokalnego pośrednika, Trio i odnośniki – w przeglądarce systemowej | AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | **tylko web** – panel w przeglądarce | **tylko web** – panel w przeglądarce |
+| **Okno panelu VizRS CG Playout** (`vizrs-cg-playout`, do 26.11.38 `vizrs-live-desktop`) | CG Playout | natywny klient panelu kanału na serwerze (token albo konto operatora); podgląd strumieni (GStreamer w paczce) i grafiki VizRS `/output` przez lokalnego pośrednika, Trio i odnośniki – w przeglądarce systemowej | AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | **tylko web** – panel w przeglądarce | **tylko web** – panel w przeglądarce |
 
 **Składniki tylko CLI + web (bez okna natywnego):** uruchamia się je z wiersza poleceń, jako usługę albo w Dockerze,
 a obsługuje przez przeglądarkę albo API.
@@ -217,8 +217,8 @@ Uwagi:
 - **Bez okna natywnego** wszystko działa w przeglądarce: Trio i `/output` z serwera `vizrs`, panel kanału z serwera
   `vizrs-live`. `vizrs trio|output|artist` otwiera też okno aplikacji Chromium / Edge bez pasków (wszystkie systemy), a
   `vizrs-app` na Windows uruchamia je ze skrótu bez okna konsoli.
-- **Okno panelu CG Playout** ma kod dla trzech systemów (Tauri), ale wydania zawierają tylko AppImage dla Linuksa x86_64;
-  na Windows i macOS operator używa panelu w przeglądarce.
+- **Okno panelu CG Playout** od 26.11.39 wychodzi na trzy systemy: AppImage (Linux x86_64), instalator NSIS (Windows x86_64)
+  i `.dmg` (macOS Apple Silicon); starsze wydania – tylko AppImage.
 - **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
   uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
 - **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza

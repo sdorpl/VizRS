@@ -146,7 +146,7 @@ Wewnętrzny interfejs serwera aplikacji panelu VizRS CG Playout (`panel/server/`
   - `POST /api/play/*` – testowe uruchamianie pozycji z poziomu przeglądarki.
   - `GET /api/artwork/*` – serwowanie grafik i okładek z bazy mediów.
   - `POST /api/vod/open`, `GET /api/vod/{id}` – bezpośrednie odtwarzanie materiałów VOD (Jellyfin / pliki lokalne) z obsługą nagłówków `Range: bytes` bez transkodowania przez ErsatzTV.
-- **Okno panelu (`panel/desktop/`, AppImage) jako klient:** łączy się z panelem na serwerze przez lokalnego pośrednika (`127.0.0.1`, losowy port), który dokleja token albo sesję konta – strona okna nie zna ani tokenu, ani identyfikatora sesji (sesję konta zapisuje program w `live-connections.json`). Drugi port pośrednika obsługuje tylko ramkę podglądu VizRS `/output`: adres VizRS bierze z `vizrsUrl` w `GET /api/status`, a stronie dopisuje tam `vizrsOutputProxy`, którego `core.js` panelu używa wyłącznie dla `/output` (od 26.11.31). Trio i inne odnośniki zewnętrzne otwiera przeglądarka systemowa.
+- **Okno panelu (`panel/desktop/`, AppImage) jako klient:** łączy się z panelem na serwerze przez lokalnego pośrednika (`127.0.0.1`, losowy port), który dokleja token albo sesję konta – strona okna nie zna ani tokenu, ani identyfikatora sesji (sesję konta zapisuje program w `cg-playout-connections.json`, do 26.11.38 `live-connections.json` – przenoszony przy pierwszym zapisie). Drugi port pośrednika obsługuje tylko ramkę podglądu VizRS `/output`: adres VizRS bierze z `vizrsUrl` w `GET /api/status`, a stronie dopisuje tam `vizrsOutputProxy`, którego `core.js` panelu używa wyłącznie dla `/output` (od 26.11.31). Trio i inne odnośniki zewnętrzne otwiera przeglądarka systemowa.
 
 ---
 
