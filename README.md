@@ -16,6 +16,7 @@ Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-L
 | [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
 | [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
 | [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z13), niezgodności do usunięcia (N1–N8) |
+| [PLAN-appmanager.md](PLAN-appmanager.md) | **VizRS AppManager** (`appmanager/`, egui) – instalacja, aktualizacja i uruchamianie okien pakietu z wydań GitHuba; analiza „cały pakiet na egui” i decyzja (tylko AppManager), etapy E1–E5 |
 | [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – propozycja z decyzjami D1–D5, najpierw Tauri 2.13 (K0) |
 | [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) | decyzje D1–D10 i połączenie VizRS Live z CG Playout (zakończone 2026-11-16) – zapis historyczny |
 | [PLAN-REFAKTORYZACJI.md](PLAN-REFAKTORYZACJI.md) | refaktoryzacja pakietu (zakończona, wydana 2026-11-19) – zapis historyczny |

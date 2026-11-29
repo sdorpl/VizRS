@@ -1,0 +1,88 @@
+#!/bin/sh
+# Paczki Linux VizRS AppManagera z gotowej binarki: vizrs-appmanager_<wersja>_amd64.deb, vizrs-appmanager-<wersja>-1.x86_64.rpm
+# (gdy jest rpmbuild) i archiwum VizRS-AppManager-<wersja>-linux-x86_64.tar.gz. Program w /usr/bin, wpis w menu, ikona.
+# Użycie: packaging/linux.sh ŚCIEŻKA/vizrs-appmanager WERSJA [katalog-wyjściowy]
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+BIN="$(realpath "$1")"; VER="$2"; OUT="$(realpath -m "${3:-.}")"
+[ -x "$BIN" ] && [ -n "$VER" ] || { echo "Użycie: $0 vizrs-appmanager wersja [wyjście]" >&2; exit 1; }
+case "$VER" in *[!0-9A-Za-z.-]*|-*) echo "linux.sh: zła wersja: $VER" >&2; exit 1 ;; esac
+mkdir -p "$OUT"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+R="$TMP/root"
+mkdir -p "$R/usr/bin" "$R/usr/share/applications" "$R/usr/share/icons/hicolor/256x256/apps" "$R/usr/share/doc/vizrs-appmanager"
+install -m755 "$BIN" "$R/usr/bin/vizrs-appmanager"
+install -m644 "$HERE/../assets/icons/appmanager.png" "$R/usr/share/icons/hicolor/256x256/apps/vizrs-appmanager.png"
+cat > "$R/usr/share/applications/vizrs-appmanager.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=VizRS AppManager
+Comment=Instalacja, aktualizacja i uruchamianie aplikacji pakietu VizRS
+Exec=/usr/bin/vizrs-appmanager
+Icon=vizrs-appmanager
+Terminal=false
+Categories=AudioVideo;Video;Utility;
+StartupWMClass=vizrs-appmanager
+D
+cp "$HERE/../THIRD-PARTY.md" "$HERE/../assets/fonts/OFL-Inter.txt" "$R/usr/share/doc/vizrs-appmanager/"
+
+# .deb
+mkdir -p "$R/DEBIAN"
+cat > "$R/DEBIAN/control" <<C
+Package: vizrs-appmanager
+Version: $VER
+Section: video
+Priority: optional
+Architecture: amd64
+Maintainer: VizRS <noreply@github.com>
+Depends: libc6, libgl1, libxkbcommon0
+Recommends: policykit-1 | pkexec
+Installed-Size: $(du -ks "$R/usr" | cut -f1)
+Homepage: https://github.com/sdorpl/VizRS
+Description: VizRS AppManager – aplikacje pakietu VizRS w jednym miejscu
+ Instaluje (systemowo), aktualizuje i uruchamia okna pakietu VizRS: VizRS Trio,
+ VizRS CG Artist i okno panelu VizRS CG Playout, z ich wydań na GitHubie
+ (paczki sprawdzane sumą SHA-256).
+C
+find "$R" -type d -exec chmod 755 {} +
+find "$R/usr" -type f -exec chmod 644 {} +
+chmod 755 "$R/usr/bin/vizrs-appmanager"
+dpkg-deb --root-owner-group -Zxz --build "$R" "$OUT/vizrs-appmanager_${VER}_amd64.deb" >/dev/null
+rm -rf "$R/DEBIAN"
+
+# .rpm (Fedora / openSUSE), gdy jest rpmbuild
+if command -v rpmbuild >/dev/null; then
+  RPMVER=$(printf %s "$VER" | tr - '~')
+  cat > "$TMP/am.spec" <<SPEC
+Name: vizrs-appmanager
+Version: $RPMVER
+Release: 1
+Summary: VizRS AppManager – aplikacje pakietu VizRS w jednym miejscu
+License: MIT
+URL: https://github.com/sdorpl/VizRS
+BuildArch: x86_64
+Requires: libglvnd-glx, libxkbcommon
+Recommends: polkit
+AutoReqProv: no
+%description
+Instaluje (systemowo), aktualizuje i uruchamia okna pakietu VizRS z ich wydań na GitHubie.
+%install
+cp -a $R/. %{buildroot}/
+%files
+%attr(755,root,root) /usr/bin/vizrs-appmanager
+/usr/share/applications/vizrs-appmanager.desktop
+/usr/share/icons/hicolor/256x256/apps/vizrs-appmanager.png
+%doc /usr/share/doc/vizrs-appmanager/THIRD-PARTY.md
+%doc /usr/share/doc/vizrs-appmanager/OFL-Inter.txt
+SPEC
+  rpmbuild --quiet --define "_topdir $TMP/build" --define "_build_id_links none" -bb "$TMP/am.spec"
+  cp "$TMP"/build/RPMS/x86_64/vizrs-appmanager-*.rpm "$OUT/vizrs-appmanager-$VER-1.x86_64.rpm"
+fi
+
+# archiwum
+A="$TMP/VizRS-AppManager-$VER-linux-x86_64"
+mkdir -p "$A"
+cp "$BIN" "$A/vizrs-appmanager"
+cp "$HERE/../THIRD-PARTY.md" "$HERE/../assets/fonts/OFL-Inter.txt" "$A/"
+tar -C "$TMP" -czf "$OUT/VizRS-AppManager-$VER-linux-x86_64.tar.gz" "VizRS-AppManager-$VER-linux-x86_64"
+ls -1 "$OUT"

@@ -1,0 +1,80 @@
+# PLAN – VizRS AppManager (centralny launcher aplikacji natywnych)
+
+Stan: **wydanie 26.11.1 (2026-11-29)** – E1 (katalog, instalacja systemowa, uruchamianie) i E5 (wydanie); ograniczenia
+paczek usunięte w VizRS CG System 26.11.17 i VizRS CG Playout 26.11.41 (§5); instalacja w systemie – do próby ręcznej.
+
+VizRS AppManager (`vizrs-appmanager`, katalog [`appmanager/`](appmanager/)) to jedno miejsce do instalacji, aktualizacji
+i uruchamiania okien pakietu: **VizRS Trio** (VizRS CG System), **VizRS CG Artist** i **okna panelu VizRS CG Playout**.
+Wzór: [storytold/craft-launcher](https://github.com/storytold/craft-launcher) (ArtCraft Launcher, egui) – sposób działania,
+nie kod.
+
+## 1. Decyzje użytkownika (2026-11-29)
+
+| # | Decyzja | Uwagi |
+|---|---|---|
+| A1 | **egui tylko dla AppManagera (wariant B analizy §2)**; Trio, Artist i okno panelu zostają na Tauri 2 | interfejsy pakietu to strony WWW używane też w przeglądarce, a `/output` musi zostać HTML |
+| A2 | Nazwa **VizRS AppManager**, wygląd pakietu (barwy i promienie `vizrs-ui.css`, Inter) | `appmanager/src/theme.rs` – tokeny przeniesione ręcznie z CG System |
+| A3 | Instalacja **systemowa** (jak craft-launcher) | Linux `pkexec`, Windows dla wszystkich (UAC), macOS `/Applications` |
+| A4 | Pierwsza wersja: **katalog, instalacja, uruchom** | aktualizacje, zasobnik, samoaktualizacja, zgodność – kolejne etapy |
+| A5 | Kod w centrum (`appmanager/`), mimo że centrum dotąd nie miało kodu | własny workspace, CI tylko dla tego katalogu |
+
+Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, accesskit, X11, Wayland), `ureq` z rustls,
+`serde_json`, `png`; SHA-256 – własny kod. Nowa zależność = decyzja użytkownika.
+
+## 2. Analiza: czy cały pakiet na egui (2026-11-29, skrót)
+
+- Interfejsy to strony: Trio ok. 10 tys. wierszy JS/HTML/CSS (631 KB), Artist ok. 9,5 tys. (626 KB), panel ok. 11,8 tys.
+  (767 KB); okna Tauri to 2,8 / 6,3 / 3,1 tys. wierszy Rusta.
+- egui daje: koniec obejść WebKitGTK (`gpu.rs`, `scale.rs`, PLAN-gtk4), natywną skalę ułamkową, brak mostu strona → okno,
+  mniejsze programy, jeden język.
+- egui nie da: `/output` w OBS / vMix (zostaje HTML); kanwy Artist wiernej antenie bez kompletnego `vizrs-render`
+  (PLAN-native: brak 3D, efektów tekstu, pętli, tła, glitch); Trio i panelu w przeglądarce (zdalnie, telefon) – strony
+  i tak zostają, więc egui byłoby drugą kopią; pisowni pl, tekstu sformatowanego, wideo (podgląd strumienia), HTML (podgląd
+  `/output`).
+- Wariant A (wszystko na egui) – odrzucony; **B (tylko AppManager) – wybrany**; C (Artist na egui) – dopiero gdy
+  `vizrs-render` będzie kompletny i domyślny (PLAN-native N5).
+
+## 3. Jak działa (E1)
+
+- **Katalog** (`catalog.rs`): trzy aplikacje, repo GitHuba, paczki jako wzory nazw z `{v}` (nazwy różnią się między
+  aplikacjami), nazwy pakietów `.deb`/`.rpm` (`vizrs`, `viz-rs-cg-artist`), `.app` w macOS, wpis w rejestrze Windows.
+  Zmiana nazwy paczki w wydaniu aplikacji = zmiana w katalogu.
+- **Wydania** (`release.rs`): `GET /repos/{repo}/releases/latest`, limity rozmiaru, adresy pobierania tylko spod
+  `https://github.com/{repo}/releases/download/{tag}/`, nazwy plików bez ścieżek; `SHA256SUMS.txt` obowiązkowy – bez sumy
+  paczki się nie instaluje. Pobieranie liczy SHA-256 w locie (`sha256.rs`), zła suma albo rozmiar = plik usunięty.
+- **Paczka dla systemu** (pierwszeństwo): Linux z apt – `.deb`, potem AppImage; dnf/zypper – `.rpm`, potem AppImage;
+  inny Linux – AppImage; Windows x86_64 – `.msi`, instalator Inno, NSIS; macOS Apple Silicon – `.dmg`. Linux arm64,
+  Windows arm64 i Mac z Intelem – brak paczek okien w pakiecie.
+- **Instalacja systemowa** (`system.rs`), tą samą drogą co ręczna (AppManager widzi też aplikacje zainstalowane ręcznie):
+  `pkexec apt-get install` / `dnf install --nogpgcheck` / `zypper --allow-unsigned-rpm`; AppImage – jedno okno hasła,
+  stały skrypt z argumentami pozycyjnymi: `/opt/vizrs/<id>.AppImage`, `<id>.version`, wpis w menu, ikona; Windows –
+  Inno `/ALLUSERS`, `msiexec /i … ALLUSERS=1`, NSIS `/S`; macOS – `.app` z obrazu do `/Applications` (`ditto`, bez
+  uprawnień – okno hasła przez `osascript`). Działającej aplikacji nie podmieniamy (sprawdzenie procesu).
+- **Uruchamianie**: Linux – `/usr/lib/vizrs/vizrs-window trio`, `/usr/bin/vizrs-cg-artist`, AppImage z `/opt/vizrs`;
+  Windows – program z katalogu instalacji; macOS – `open -a`.
+
+## 4. Etapy
+
+| Etap | Co | Wymaga | Stan |
+|---|---|---|---|
+| **E1** | Katalog, instalacja systemowa, uruchamianie; wygląd pakietu; CI (Linux, Windows, macOS) | A1–A5 | **zrobione – 26.11.1 (2026-11-29)**: lokalnie fmt, clippy, 11 testów, test sieciowy (pobranie i SHA-256 z wydania Trio), zrzuty okna pod xvfb. **Do próby ręcznej:** instalacja w systemie na każdym systemie (okno hasła / UAC), uruchamianie z instalacji |
+| **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | – |
+| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | – |
+| **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | – |
+| **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
+
+## 5. Ograniczenia – usunięte (2026-11-29) i otwarte
+
+| Było | Poprawka | Gdzie |
+|---|---|---|
+| Okno panelu CG Playout na Windows tylko dla użytkownika | instalator NSIS `installMode: perMachine` (Program Files), CI instaluje i odinstalowuje | VizRS CG Playout 26.11.41 |
+| Okno panelu na Linuksie tylko AppImage | `.deb` (GStreamer z systemu) i `.rpm`; CI instaluje `.deb` i uruchamia okno z instalacji | VizRS CG Playout 26.11.41 |
+| Trio na Fedorze / openSUSE tylko AppImage | `.rpm` (`deploy/rpm/build.sh`), wydanie instaluje go w kontenerze Fedory | VizRS CG System 26.11.17 |
+| Ta sama ikona trzech aplikacji | litera aplikacji (T / A / P) na ikonie w AppManagerze | AppManager |
+| Instalatory Windows wymagające administratora | uruchamiane przez `Start-Process -Verb RunAs` (okno UAC), anulowanie = komunikat | AppManager |
+
+AppManager wybiera pierwszą paczkę z listy, która **jest** w wydaniu – ze starszym wydaniem (bez `.deb` / `.rpm`) bierze
+AppImage. Kopię okna panelu zainstalowaną dla użytkownika przez 26.11.39–26.11.40 trzeba odinstalować ręcznie.
+
+Otwarte: **podpisy** – paczki Windows i macOS bez podpisu (brak certyfikatów Authenticode / Apple Developer ID; LUKI #19
+CG System). AppManager pobiera je sam, więc macOS nie dokłada kwarantanny, ale paczki dalej nie mają Developer ID.

@@ -2,7 +2,7 @@
 
 <!-- pakiet:bloki A C D -->
 
-Repozytorium dokumentacji całego pakietu VizRS: opis aplikacji (README), styki (`STYKI.md`), zgodność wydań (`ZGODNOSC.md`), zasady pakietu (`ZASADY.md`), plany pakietu (`PLAN-*.md`). Kodu aplikacji tu nie ma.
+Repozytorium dokumentacji całego pakietu VizRS: opis aplikacji (README), styki (`STYKI.md`), zgodność wydań (`ZGODNOSC.md`), zasady pakietu (`ZASADY.md`), plany pakietu (`PLAN-*.md`). Jedyny kod: **VizRS AppManager** (`appmanager/`, egui) – launcher aplikacji natywnych pakietu (`PLAN-appmanager.md`); kodu pozostałych aplikacji tu nie ma.
 
 <!-- pakiet:A – blok wspólny pakietu VizRS; źródło: VizRS CG System/CLAUDE.md, kopie: tools/sync-zasady.sh (nie edytuj w kopii) -->
 Język pracy z użytkownikiem, dokumentacji, komentarzy, komunikatów i UI: **polski** – pisz zgodnie z otoczeniem. Jedyny wyjątek: sidecar VizRS CG Playout (`src/` w korzeniu tamtego repo) – kod, komentarze i logi po angielsku; jego dokumentacja i panel – po polsku.
@@ -48,7 +48,8 @@ Zasady kodu aplikacji (blok B) są w `CLAUDE.md` każdej aplikacji i w skrócie 
 - **Co tu, a co w aplikacji:** tu tylko to, co dotyczy więcej niż jednej aplikacji; szczegół jednej aplikacji – odnośnik do jej repozytorium (README „Jak utrzymywać to repozytorium”).
 - **Fakty z kodu:** wersje, porty, nazwy plików i stany planów sprawdzaj w repozytoriach aplikacji i w `gh release` przed wpisaniem; `ZGODNOSC.md` – wiersz po każdym wydaniu, data „Stan na” = data ostatniego wydania.
 - **Zasady pakietu zmieniają się w VizRS CG System** (bloki `pakiet:*`, `tools/sync-zasady.sh`); tutaj – kopia przez `tools/sync-zasady.sh` i opis w `ZASADY.md`. `tools/check-docs.sh` tu nie dotyczy (repo bez wersji i CHANGELOG).
-- **Bez CI:** przed commitem `tools/sync-zasady.sh --check` lokalnie. Nie commituj `raporty-agy/` (surowe raporty Gemini) ani `graphify-out/`.
+- **CI tylko dla `appmanager/`** (`.github/workflows/appmanager.yml`: fmt, clippy, testy, budowa na trzech systemach; wydanie – znacznik `appmanager-v<wersja>` = `version` w `appmanager/Cargo.toml`, `appmanager-release.yml` z bramką CI, potem wiersz w `ZGODNOSC.md`); poza nim przed commitem `tools/sync-zasady.sh --check` lokalnie.
+- **AppManager:** osobny workspace z `Cargo.lock`, zależności tylko z nagłówka `appmanager/Cargo.toml` (nowa – decyzja użytkownika); barwy w `src/theme.rs` to kopia tokenów `vizrs-ui.css` z CG System – zmiana tam = zmiana tu; nazwy paczek w `src/catalog.rs` – zmiana nazwy paczki w wydaniu aplikacji = zmiana tu w tym samym cyklu. Bramka: `cd appmanager && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`. Nie commituj `raporty-agy/` (surowe raporty Gemini) ani `graphify-out/`.
 
 ## Współpraca z Gemini
 
@@ -64,9 +65,9 @@ Szczegóły: [docs/AGENCI.md](docs/AGENCI.md) (wspólny dla pakietu). W skrócie
 
 ### Ten projekt
 
-- **Kod (tylko Claude):** `CLAUDE.md`, `AGENTS.md`, `tools/`, `refaktor-narzedzia/`, `docs/ZASADY_CG_SYSTEM`, `.gitignore`.
+- **Kod (tylko Claude):** `CLAUDE.md`, `AGENTS.md`, `tools/`, `refaktor-narzedzia/`, `docs/ZASADY_CG_SYSTEM`, `.gitignore`, `appmanager/**`, `.github/`.
 - **Dokumentacja (Gemini – tylko pliki wskazane w zleceniu):** `README.md`, `STYKI.md`, `ZGODNOSC.md`, `ZASADY.md`, `PLAN-*.md`.
-- **Bramka:** `tools/sync-zasady.sh --check`.
+- **Bramka:** `tools/sync-zasady.sh --check`; `appmanager/` – `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 
 <!-- tylko-claude -->
 ## Commity

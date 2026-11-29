@@ -1,0 +1,55 @@
+name: AppManager
+# CI VizRS AppManagera (appmanager/, egui): fmt, clippy, testy i budowa na Linux, Windows i macOS.
+# Reszta centrum to dokumentacja – bramka zasad lokalnie (tools/sync-zasady.sh --check).
+on:
+  push:
+    branches: [main]
+    paths: ['appmanager/**', '.github/workflows/appmanager.yml']
+  pull_request:
+    paths: ['appmanager/**', '.github/workflows/appmanager.yml']
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x86_64 }
+          - { os: windows-latest, name: windows-x86_64 }
+          - { os: macos-latest, name: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: appmanager
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: appmanager
+      - name: Biblioteki okna (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Wydanie z GitHuba – pobranie i suma SHA-256 (sieć)
+        if: runner.os == 'Linux'
+        run: cargo test --locked -- --ignored
+      - run: cargo build --release --locked
+      - name: --version
+        run: |
+          b=target/release/vizrs-appmanager; [ -f "$b.exe" ] && b="$b.exe"
+          "$b" --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vizrs-appmanager-${{ matrix.name }}
+          path: |
+            appmanager/target/release/vizrs-appmanager
+            appmanager/target/release/vizrs-appmanager.exe

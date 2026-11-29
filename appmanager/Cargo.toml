@@ -1,0 +1,31 @@
+# vizrs-appmanager – VizRS AppManager: instalacja, aktualizacja i uruchamianie aplikacji natywnych pakietu VizRS
+# (okno Trio, VizRS CG Artist, okno panelu VizRS CG Playout) z ich wydań na GitHubie. Wzór: storytold/craft-launcher
+# (bez kopiowania kodu). Plan: ../PLAN-appmanager.md.
+#
+# Osobny workspace z własnym Cargo.lock. Dozwolone zależności (decyzja użytkownika 2026-11-29 – wariant B: egui tylko
+# dla AppManagera, okna aplikacji zostają na Tauri):
+#   eframe / egui (okno i interfejs, OpenGL przez glow, bez WebView), ureq z rustls (API i pobieranie z GitHuba),
+#   serde_json (odpowiedzi API), png (ikony aplikacji – ten sam crate co vizrs-render).
+# SHA-256 – własna implementacja (src/sha256.rs), bez crate'a.
+[package]
+name = "vizrs-appmanager"
+version = "26.11.1"
+license = "MIT"
+edition = "2021"
+description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"
+repository = "https://github.com/sdorpl/VizRS"
+publish = false
+
+[workspace]
+
+[dependencies]
+eframe = { version = "0.37", default-features = false, features = ["glow", "accesskit", "default_fonts", "wayland", "x11"] }
+egui = "0.37"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+serde_json = "1"
+png = "0.18"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4

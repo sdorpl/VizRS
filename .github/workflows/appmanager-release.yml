@@ -1,0 +1,105 @@
+name: AppManager – wydanie
+# Wydanie VizRS AppManagera po wypchnięciu znacznika appmanager-v<wersja> (np. appmanager-v26.11.1).
+# Bramka: CI AppManagera (appmanager.yml przez workflow_call) – paczki i wydanie dopiero po zielonym CI tego commita.
+# Wersja znacznika = version w appmanager/Cargo.toml. Paczki:
+#   Linux:   vizrs-appmanager_<w>_amd64.deb, vizrs-appmanager-<w>-1.x86_64.rpm, VizRS-AppManager-<w>-linux-x86_64.tar.gz
+#            (Ubuntu 22.04 – starsza glibc; .rpm instalowany w kontenerze Fedory)
+#   Windows: VizRS-AppManager-<w>-windows-x86_64.zip (program przenośny)
+#   macOS:   VizRS-AppManager-<w>-macos-arm64.dmg („VizRS AppManager.app”, podpis ad hoc)
+#   SHA256SUMS.txt
+on:
+  push:
+    tags: ['appmanager-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  wersja:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.w.outputs.v }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: w
+        run: |
+          V=${GITHUB_REF_NAME#appmanager-v}
+          C=$(sed -n 's/^version *= *"\(.*\)"/\1/p' appmanager/Cargo.toml | head -1)
+          [ "${V%%-*}" = "$C" ] || { echo "::error::znacznik $GITHUB_REF_NAME ≠ version $C w appmanager/Cargo.toml"; exit 1; }
+          echo "v=$V" | tee -a "$GITHUB_OUTPUT"
+
+  ci:
+    needs: wersja
+    uses: ./.github/workflows/appmanager.yml
+
+  pakiety:
+    needs: [wersja, ci]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x86_64 }
+          - { os: windows-latest, name: windows-x86_64 }
+          - { os: macos-latest, name: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: appmanager
+        shell: bash
+    env:
+      V: ${{ needs.wersja.outputs.v }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: appmanager
+      - name: Biblioteki (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev rpm
+      - run: cargo build --release --locked
+      - name: Paczki Linux (.deb, .rpm, .tar.gz), .rpm w Fedorze
+        if: runner.os == 'Linux'
+        run: |
+          packaging/linux.sh target/release/vizrs-appmanager "$V" ../dist
+          dpkg-deb -f ../dist/*.deb Package Version
+          docker run --rm -v "$PWD/../dist:/d:ro" fedora:latest sh -ec 'dnf install -y -q /d/vizrs-appmanager-*.rpm; vizrs-appmanager --version'
+      - name: Archiwum Windows
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p ../dist
+          7z a -tzip "../dist/VizRS-AppManager-$V-windows-x86_64.zip" ./target/release/vizrs-appmanager.exe ./THIRD-PARTY.md ./assets/fonts/OFL-Inter.txt >/dev/null
+      - name: Obraz .dmg
+        if: runner.os == 'macOS'
+        run: packaging/macos.sh target/release/vizrs-appmanager "$V" ../dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appmanager-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [wersja, pakiety]
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.wersja.outputs.v }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: 'appmanager-*'
+          merge-multiple: true
+      - name: Sumy kontrolne
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: VizRS AppManager ${{ needs.wersja.outputs.v }}
+          prerelease: ${{ contains(needs.wersja.outputs.v, '-') }}
+          files: dist/*
+          body: |
+            **VizRS AppManager** – instalacja (systemowa), aktualizacja i uruchamianie aplikacji natywnych pakietu VizRS: VizRS Trio, VizRS CG Artist i okna panelu VizRS CG Playout, z ich wydań na GitHubie (paczki sprawdzane sumą SHA-256 z `SHA256SUMS.txt`).
+            **Linux:** `sudo apt install ./vizrs-appmanager_*_amd64.deb` (Debian / Ubuntu) albo `sudo dnf install ./vizrs-appmanager-*.x86_64.rpm` (Fedora); archiwum `.tar.gz` – sam program. Instalacja aplikacji pyta o hasło (pkexec).
+            **Windows:** archiwum `.zip` z `vizrs-appmanager.exe`; instalacja aplikacji pyta o zgodę administratora (UAC).
+            **macOS (Apple Silicon):** `.dmg` – przeciągnij „VizRS AppManager” do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”).
+            Plan i decyzje: [PLAN-appmanager.md](https://github.com/sdorpl/VizRS/blob/main/PLAN-appmanager.md).
