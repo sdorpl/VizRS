@@ -6,7 +6,7 @@
 Repozytorium dokumentacji całego pakietu VizRS: opis aplikacji (README), styki (`STYKI.md`), zgodność wydań (`ZGODNOSC.md`), zasady pakietu (`ZASADY.md`), plany pakietu (`PLAN-*.md`). Jedyny kod: **VizRS AppManager** (`appmanager/`, egui) – launcher aplikacji natywnych pakietu (`PLAN-appmanager.md`); kodu pozostałych aplikacji tu nie ma.
 
 <!-- pakiet:A – blok wspólny pakietu VizRS; źródło: VizRS CG System/CLAUDE.md, kopie: tools/sync-zasady.sh (nie edytuj w kopii) -->
-Język pracy z użytkownikiem, dokumentacji, komentarzy, komunikatów i UI: **polski** – pisz zgodnie z otoczeniem. Jedyny wyjątek: sidecar VizRS CG Playout (`src/` w korzeniu tamtego repo) – kod, komentarze i logi po angielsku; jego dokumentacja i panel – po polsku.
+Język pracy z użytkownikiem, dokumentacji, komentarzy, komunikatów i UI: **polski** – pisz zgodnie z otoczeniem. Jedyny wyjątek: sidecar VizRS CG Playout (`src/` w korzeniu tamtego repo) – kod, komentarze i logi po angielsku; jego dokumentacja i panel – po polsku. **UI jest wielojęzyczne**: tekst UI (strony i okna) piszesz po polsku (język źródłowy), a przekład trafia do każdego słownika aplikacji `i18n-<język>.js` w tym samym commicie (rdzeń `i18n.js`, okna – `lang.rs`; bramka `i18n-check.sh`; sdorpl/VizRS `PLAN-i18n.md`); nazwy i treść użytkownika w UI – w `translate="no"`.
 
 ## Pakiet VizRS
 

@@ -181,6 +181,7 @@ Współdzielone pliki źródłowe, komponenty wyglądu oraz moduły okna natywne
 | **`vizrs-ui.css`** | VizRS CG System (`source/web/`) | VizRS CG Artist (`web/`), VizRS CG Playout (`panel/server/web/`) | [VizRS-CG-System: source/web/vizrs-ui.css](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/web/vizrs-ui.css) |
 | **Moduły okna (`gpu.rs`, `scale.rs`, `screen.rs`, `conn_url.rs`)** | VizRS CG System (`source/shell/src/`) | VizRS CG Artist (`src/`), VizRS CG Playout (`panel/desktop/src/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §12](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#12-uruchamianie-opcje-bezpiecze%C5%84stwo) |
 | **Zasady pakietu (`CLAUDE.md`, `AGENTS.md`...)** | VizRS CG System (`CLAUDE.md`, `tools/sync-zasady.sh`) | VizRS CG Artist, VizRS CG Playout, repozytorium nadrzędne VizRS | [VizRS-CG-System: CLAUDE.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CLAUDE.md) |
+| **Języki interfejsu (`i18n.js`, `lang.rs`, `i18n-extract.mjs`)** | VizRS CG System (`source/web/`, `source/shell/src/`, `source/tools/`) | VizRS CG Artist (`web/`, `src/`, `tools/`), VizRS CG Playout (`panel/server/web/`, `panel/desktop/src/`, `panel/scripts/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §9.10](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#910-język-interfejsu) |
 | **Moduły renderera i edycji scen** | VizRS CG System (`source/web/`) | VizRS CG Artist (`web/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §4](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#4-renderowanie-scen-i-tekstu-rendererjs) |
 
 ### Szczegóły techniczne elementów styku
@@ -192,6 +193,7 @@ Współdzielone pliki źródłowe, komponenty wyglądu oraz moduły okna natywne
   - `screen.rs`: Ograniczanie początkowego rozmiaru nowo otwieranych okien do maksymalnie 92% szerokości i 90% wysokości monitora roboczego.
   - `conn_url.rs`: Sprawdzanie adresu (`normalize_url`) i tokenu (`valid_token`) serwera w oknie „Połącz z serwerem”; reszta `connect.rs` różni się między oknami i nie jest synchronizowana.
 - **Zasady pakietu:** Bloki wspólne (`pakiet:A`, `pakiet:B`, `pakiet:C`, `pakiet:D`, `pakiet:S`) w plikach instrukcji agentów (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `docs/AGENCI.md`) są dystrybuowane skryptem `tools/sync-zasady.sh`.
+- **Języki interfejsu:** rdzeń stron `i18n.js` (wykrywanie, lista wyboru, przekład DOM), moduł okna `lang.rs` (menu, okna dialogowe, język systemu) i narzędzie słowników `i18n-extract.mjs` – kopie bajt w bajt (`sync-cg.sh`, `sync-ui.sh`, `--check` w CI); słowniki `i18n-<kod>.js` należą do aplikacji. Plan: [PLAN-i18n.md](PLAN-i18n.md).
 - **Moduły strony Artist:** Moduły `renderer.js`, `motion.js`, `qr.js`, `richtext.js`, `ticker-*.js`, `color-picker.js`, `cgpack.js`, `pack-ui.js`, `dom.js` (zapis HTML szablonem `html` z escapowaniem), `ui.css` oraz zestawy fontów offline w VizRS CG Artist są kopiami z `source/web/` w VizRS CG System (wersja odnotowywana w pliku `web/CG_SYSTEM`). Wszelkie zmiany logiki rysowania muszą być najpierw wprowadzane w silniku CG System, a następnie propagowane do edytora Artist.
 
 ---
@@ -211,6 +213,25 @@ Opcjonalny styk między panelem VizRS CG Playout (dostawca kont) a VizRS CG Syst
 - **Ważność:** serwer `vizrs` sprawdza sesję w panelu co 15 s – usunięcie konta, zmiana hasła albo wyłączenie przełącznika kończy sesję w Trio najpóźniej po 15 s. Gdy panel nie odpowiada, zalogowane Trio działa dalej.
 - **Zgodność:** token serwera `vizrs` działa zawsze; Trio uruchomione samodzielnie (np. dla OBS) nie zależy od panelu; starszy VizRS albo panel bez kont = logowanie tylko tokenem. W stosie CG Playout nakładka `docker-compose.live.yml` ustawia `VIZRS_PANEL_LOGIN=http://live:8090`.
 - **Okno VizRS CG Artist (26.11.12) i `vizrs-shell` (26.11.13):** okno połączenia przyjmuje login i hasło, gdy `GET /login/info` serwera zgłasza logowanie kontem panelu; sesję trzyma program (nie strona).
+
+---
+
+## 9. Język interfejsu
+
+Wspólny wybór języka stron i okien pakietu ([PLAN-i18n.md](PLAN-i18n.md)). Od VizRS CG System 26.11.19, VizRS CG Artist
+26.11.16 i VizRS CG Playout 26.11.44; starsza wersja tych elementów nie zna i działa po polsku.
+
+| Element | Dostawca | Klienci | Opis u dostawcy |
+|---|---|---|---|
+| **`?lang=<kod>` w adresie strony** (`auto` – wybór automatyczny) | każda aplikacja dla swoich stron (Trio i strony `vizrs`, panel `vizrs-live`, strona Artist) | odnośniki między aplikacjami (`VizRSI18n.url()`), okna natywne pakietu | [VizRS-CG-System: docs/DOKUMENTACJA.md §9.10](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#910-język-interfejsu) |
+| **Plik `lang`** w katalogu konfiguracji pakietu (`~/.config/vizrs`, `%APPDATA%\VizRS`, `~/Library/Application Support/VizRS`, `VIZRS_CONFIG`) | okna pakietu (`lang.rs`, zapis przy wyborze w menu) | okna Trio, VizRS CG Artist, okno panelu VizRS CG Playout | [VizRS-CG-System: source/shell/src/lang.rs](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/shell/src/lang.rs) |
+| **`VIZRS_LANG`** (kod albo `auto`) | środowisko uruchomienia (np. launcher) | okna pakietu | jak wyżej |
+
+### Szczegóły techniczne elementów styku
+- **Kolejność w oknie:** `VIZRS_LANG`, plik `lang`, język systemu; okno przekazuje wynik stronie przez `?lang=`, a strona w oknie chowa swoją listę wyboru (`__vizrsShell.lang`).
+- **Kolejność na stronie:** `?lang=` (zapamiętany w `localStorage` `vizrs.lang` przeglądarki), zapamiętany wybór, języki przeglądarki; brak dopasowania – angielski, brak informacji – polski.
+- **Plik `lang`:** jeden wiersz z kodem (`pl`, `en`, …) albo `auto`; zapis atomowy; nieznany kod = wybór automatyczny. Jeden plik dla wszystkich okien pakietu na komputerze.
+- **Nowy język:** kod pojawia się w styku dopiero, gdy aplikacja ma słownik `i18n-<kod>.js`; aplikacja bez tego słownika pomija kod (język automatyczny).
 
 ---
 

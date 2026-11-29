@@ -16,6 +16,7 @@ Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-L
 | [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
 | [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
 | [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z13), niezgodności do usunięcia (N1–N8) |
+| [PLAN-i18n.md](PLAN-i18n.md) | **wielojęzyczny interfejs** wszystkich aplikacji (strony i okna): polski jako język źródłowy, słowniki `i18n-<język>.js` (na razie angielski), wykrywanie języka i wybór ręczny, wspólne `i18n.js` i `lang.rs` z CG System, punkty I1–I8 |
 | [PLAN-appmanager.md](PLAN-appmanager.md) | **VizRS AppManager** (`appmanager/`, egui) – instalacja, aktualizacja i uruchamianie okien pakietu z wydań GitHuba; analiza „cały pakiet na egui” i decyzja (tylko AppManager), etapy E1–E5 |
 | [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – propozycja z decyzjami D1–D5, najpierw Tauri 2.13 (K0) |
 | [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) | decyzje D1–D10 i połączenie VizRS Live z CG Playout (zakończone 2026-11-16) – zapis historyczny |
@@ -216,6 +217,10 @@ a obsługuje przez przeglądarkę albo API.
 
 Uwagi:
 
+- **Języki interfejsu** (od VizRS CG System 26.11.19, VizRS CG Artist 26.11.16, VizRS CG Playout 26.11.44): strony i okna
+  są po polsku albo po angielsku – język wykrywa się z przeglądarki albo systemu, a wybiera z listy na stronie (Trio, Artist,
+  panel) albo w menu okna **Widok → Język · Language** (jeden wybór dla wszystkich okien na komputerze). Nowy język to
+  słownik `i18n-<kod>.js` w każdej aplikacji ([PLAN-i18n.md](PLAN-i18n.md), styk – `STYKI.md` §9).
 - **Bez okna natywnego** wszystko działa w przeglądarce: Trio i `/output` z serwera `vizrs`, panel kanału z serwera
   `vizrs-live`. `vizrs trio|output|artist` otwiera też okno aplikacji Chromium / Edge bez pasków (wszystkie systemy), a
   `vizrs-app` na Windows uruchamia je ze skrótu bez okna konsoli.
@@ -289,6 +294,7 @@ Zasady (identyczne we wszystkich repo, [DOKUMENTACJA](https://github.com/sdorpl/
 |---|---|---|---|
 | `vizrs-ui.css` (rdzeń wyglądu) | CG System `source/web/` | Artist `web/`, CG Playout `panel/server/web/` | `tools/sync-cg.sh --check` (Artist, CI), `scripts/sync-ui.sh` (CG Playout) – **identyczne** |
 | `renderer.js`, `motion.js`, `cgpack.js`, `pack-ui.js`, `dom.js`, `qr.js`, `richtext.js`, `ticker-*.js`, `color-picker.js`, fonty | CG System `source/web/` | Artist `web/` (commit w `web/CG_SYSTEM`) | `sync-cg.sh --check` w CI Artist |
+| `i18n.js` (rdzeń języków stron), `lang.rs` (język okna), `i18n-extract.mjs` (narzędzie słowników) | CG System `source/web/`, `source/shell/src/`, `source/tools/` | Artist `web/`, `src/`, `tools/`; CG Playout `panel/server/web/`, `panel/desktop/src/`, `panel/scripts/` | `sync-cg.sh --check`, `sync-ui.sh --check` (CI) – **identyczne**; słowniki `i18n-<kod>.js` – własne każdej aplikacji, bramka `i18n-check.sh` |
 | `gpu.rs`, `scale.rs`, `screen.rs` (okno Tauri na Linuksie: NVIDIA DMA-BUF, Skia CPU, XWayland przy skali ułamkowej), `conn_url.rs` (adres i token serwera w oknie połączenia) | CG System `source/shell/src/` | Artist `src/`, CG Playout `panel/desktop/src/` | **identyczne bajt w bajt** |
 
 ## 6. Stos technologiczny
