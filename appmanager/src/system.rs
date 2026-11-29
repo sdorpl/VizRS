@@ -744,6 +744,8 @@ mod tests {
         assert!(e[0][""].ends_with("_is1"));
     }
 
+    // AppImage i wpisy .desktop – tylko systemy uniksowe (na Windows „/home/…” nie jest ścieżką bezwzględną)
+    #[cfg(unix)]
     #[test]
     fn appimage_names_and_desktop_entries() {
         let p = "VizRS-Trio-";
@@ -791,6 +793,8 @@ mod tests {
         assert_eq!(dirs, vec![PathBuf::from("/home/o/Pobrane")]);
     }
 
+    // AppImage i wpisy .desktop – tylko systemy uniksowe (na Windows „/home/…” nie jest ścieżką bezwzględną)
+    #[cfg(unix)]
     #[test]
     fn appimages_from_managers() {
         let trio = &crate::catalog::APPS[0];
