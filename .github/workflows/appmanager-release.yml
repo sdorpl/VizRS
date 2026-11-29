@@ -2,7 +2,8 @@ name: AppManager – wydanie
 # Wydanie VizRS AppManagera po wypchnięciu znacznika appmanager-v<wersja> (np. appmanager-v26.11.1).
 # Bramka: CI AppManagera (appmanager.yml przez workflow_call) – paczki i wydanie dopiero po zielonym CI tego commita.
 # Wersja znacznika = version w appmanager/Cargo.toml. Paczki:
-#   Linux:   vizrs-appmanager_<w>_amd64.deb, vizrs-appmanager-<w>-1.x86_64.rpm, VizRS-AppManager-<w>-linux-x86_64.tar.gz
+#   Linux:   vizrs-appmanager_<w>_amd64.deb, vizrs-appmanager-<w>-1.x86_64.rpm, VizRS-AppManager-<w>-x86_64.AppImage,
+#            VizRS-AppManager-<w>-linux-x86_64.tar.gz
 #            (Ubuntu 22.04 – starsza glibc; .rpm instalowany w kontenerze Fedory)
 #   Windows: VizRS-AppManager-<w>-windows-x86_64.zip (program przenośny)
 #   macOS:   VizRS-AppManager-<w>-macos-arm64.dmg („VizRS AppManager.app”, podpis ad hoc)
@@ -59,11 +60,12 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev rpm
       - run: cargo build --release --locked
-      - name: Paczki Linux (.deb, .rpm, .tar.gz), .rpm w Fedorze
+      - name: Paczki Linux (.deb, .rpm, AppImage, .tar.gz), .rpm w Fedorze, AppImage --version
         if: runner.os == 'Linux'
         run: |
           packaging/linux.sh target/release/vizrs-appmanager "$V" ../dist
           dpkg-deb -f ../dist/*.deb Package Version
+          APPIMAGE_EXTRACT_AND_RUN=1 ../dist/VizRS-AppManager-$V-x86_64.AppImage --version | grep -qx "vizrs-appmanager $V"
           docker run --rm -v "$PWD/../dist:/d:ro" fedora:latest sh -ec 'dnf install -y -q /d/vizrs-appmanager-*.rpm; vizrs-appmanager --version'
       - name: Archiwum Windows
         if: runner.os == 'Windows'
@@ -99,7 +101,7 @@ jobs:
           files: dist/*
           body: |
             **VizRS AppManager** – instalacja (systemowa), aktualizacja i uruchamianie aplikacji natywnych pakietu VizRS: VizRS Trio, VizRS CG Artist i okna panelu VizRS CG Playout, z ich wydań na GitHubie (paczki sprawdzane sumą SHA-256 z `SHA256SUMS.txt`).
-            **Linux:** `sudo apt install ./vizrs-appmanager_*_amd64.deb` (Debian / Ubuntu) albo `sudo dnf install ./vizrs-appmanager-*.x86_64.rpm` (Fedora); archiwum `.tar.gz` – sam program. Instalacja aplikacji pyta o hasło (pkexec).
+            **Linux:** `sudo apt install ./vizrs-appmanager_*_amd64.deb` (Debian / Ubuntu) albo `sudo dnf install ./vizrs-appmanager-*.x86_64.rpm` (Fedora); bez instalacji – `VizRS-AppManager-*-x86_64.AppImage` (nadaj prawo uruchamiania) albo archiwum `.tar.gz`. Instalacja aplikacji pyta o hasło (pkexec).
             **Windows:** archiwum `.zip` z `vizrs-appmanager.exe`; instalacja aplikacji pyta o zgodę administratora (UAC).
             **macOS (Apple Silicon):** `.dmg` – przeciągnij „VizRS AppManager” do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”).
             Plan i decyzje: [PLAN-appmanager.md](https://github.com/sdorpl/VizRS/blob/main/PLAN-appmanager.md).

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Paczki Linux VizRS AppManagera z gotowej binarki: vizrs-appmanager_<wersja>_amd64.deb, vizrs-appmanager-<wersja>-1.x86_64.rpm
-# (gdy jest rpmbuild) i archiwum VizRS-AppManager-<wersja>-linux-x86_64.tar.gz. Program w /usr/bin, wpis w menu, ikona.
+# (gdy jest rpmbuild), VizRS-AppManager-<wersja>-x86_64.AppImage i archiwum VizRS-AppManager-<wersja>-linux-x86_64.tar.gz.
+# Program w /usr/bin, wpis w menu, ikona. appimagetool: $APPIMAGETOOL albo pobierany (jak deploy/appimage/build.sh CG System).
 # Użycie: packaging/linux.sh ŚCIEŻKA/vizrs-appmanager WERSJA [katalog-wyjściowy]
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -78,6 +79,27 @@ SPEC
   rpmbuild --quiet --define "_topdir $TMP/build" --define "_build_id_links none" -bb "$TMP/am.spec"
   cp "$TMP"/build/RPMS/x86_64/vizrs-appmanager-*.rpm "$OUT/vizrs-appmanager-$VER-1.x86_64.rpm"
 fi
+
+# AppImage: sam program (egui bez WebKitGTK i GStreamera – biblioteki OpenGL i xkbcommon z systemu), wpis i ikona
+TOOL="${APPIMAGETOOL:-$TMP/appimagetool}"
+if [ ! -x "$TOOL" ]; then
+  curl -fsSL -o "$TOOL" https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+  chmod +x "$TOOL"
+fi
+D="$TMP/VizRS-AppManager.AppDir"
+mkdir -p "$D/usr/bin"
+install -m755 "$BIN" "$D/usr/bin/vizrs-appmanager"
+cat > "$D/AppRun" <<'S'
+#!/bin/sh
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/vizrs-appmanager" "$@"
+S
+chmod 755 "$D/AppRun"
+cp "$HERE/../assets/icons/appmanager.png" "$D/vizrs-appmanager.png"
+sed 's#^Exec=.*#Exec=AppRun#' "$R/usr/share/applications/vizrs-appmanager.desktop" > "$D/vizrs-appmanager.desktop"
+ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$D" "$OUT/VizRS-AppManager-$VER-x86_64.AppImage" >/dev/null 2>&1 ||
+  ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$D" "$OUT/VizRS-AppManager-$VER-x86_64.AppImage"
+chmod 755 "$OUT/VizRS-AppManager-$VER-x86_64.AppImage"
 
 # archiwum
 A="$TMP/VizRS-AppManager-$VER-linux-x86_64"

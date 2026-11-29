@@ -9,7 +9,7 @@
 # SHA-256 – własna implementacja (src/sha256.rs), bez crate'a.
 [package]
 name = "vizrs-appmanager"
-version = "26.11.1"
+version = "26.11.2"
 license = "MIT"
 edition = "2021"
 description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"

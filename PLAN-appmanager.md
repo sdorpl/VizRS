@@ -61,7 +61,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 | **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | – |
 | **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | – |
 | **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | – |
-| **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
+| **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, AppImage od 26.11.2, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory, AppImage – `--version` z paczki), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
 
 ## 5. Ograniczenia – usunięte (2026-11-29) i otwarte
 
