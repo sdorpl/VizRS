@@ -17,6 +17,8 @@ pub struct Settings {
     pub linux_kind: BTreeMap<String, String>,
     /// id aplikacji → wersja, o której było powiadomienie
     pub notified: BTreeMap<String, String>,
+    /// zakres instalacji: `system` (dla wszystkich) albo `user` (tylko dla mnie)
+    pub scope: Option<String>,
 }
 
 fn dir() -> Option<PathBuf> {
@@ -60,12 +62,18 @@ impl Settings {
         Settings {
             linux_kind: map("linuxKind"),
             notified: map("notified"),
+            scope: v["scope"]
+                .as_str()
+                .filter(|s| *s == "system" || *s == "user")
+                .map(str::to_string),
         }
     }
 
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(&json!({ "linuxKind": self.linux_kind, "notified": self.notified }))
-            .unwrap_or_default()
+        serde_json::to_string_pretty(
+            &json!({ "linuxKind": self.linux_kind, "notified": self.notified, "scope": self.scope }),
+        )
+        .unwrap_or_default()
     }
 
     pub fn load() -> Settings {
@@ -107,11 +115,13 @@ mod tests {
         let mut s = Settings::default();
         s.linux_kind.insert("vizrs-trio".into(), "appimage".into());
         s.notified.insert("vizrs-cg-artist".into(), "26.11.14".into());
+        s.scope = Some("user".into());
         assert_eq!(Settings::parse(&s.to_json()), s);
         assert_eq!(Settings::parse("nie json"), Settings::default());
         let bad = Settings::parse(r#"{"linuxKind":{"a b":"deb","ok":"x/y","dobre":"rpm"},"notified":{"x":5}}"#);
         assert_eq!(bad.linux_kind.len(), 1);
         assert_eq!(bad.linux_kind["dobre"], "rpm");
         assert!(bad.notified.is_empty());
+        assert_eq!(Settings::parse(r#"{"scope":"root"}"#).scope, None);
     }
 }

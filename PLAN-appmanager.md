@@ -1,6 +1,8 @@
 # PLAN – VizRS AppManager (centralny launcher aplikacji natywnych)
 
-Stan: **wydanie 26.11.1 (2026-11-29)** – E1 (katalog, instalacja systemowa, uruchamianie) i E5 (wydanie); ograniczenia
+Stan: **wydanie 26.11.4 (2026-11-29)** – zakres instalacji (dla wszystkich / tylko dla mnie), rozpoznawanie AppImage
+pobranych ręcznie, sumy z nazwami ze spacjami (§3); 26.11.3 – E2 (aktualizacje); 26.11.1 – E1 (katalog, instalacja
+systemowa, uruchamianie) i E5 (wydanie); ograniczenia
 paczek usunięte w VizRS CG System 26.11.17 i VizRS CG Playout 26.11.41 (§5); instalacja w systemie – do próby ręcznej.
 
 VizRS AppManager (`vizrs-appmanager`, katalog [`appmanager/`](appmanager/)) to jedno miejsce do instalacji, aktualizacji
@@ -60,6 +62,21 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 - **Instalator Windows AppManagera (26.11.3):** Inno Setup (`appmanager/packaging/windows.iss`), domyślnie dla bieżącego
   użytkownika (`%LOCALAPPDATA%\Programs\VizRS AppManager`, bez administratora), „dla wszystkich” do wyboru; skrót w Menu
   Start i wpis w Programach i funkcjach; statyczny CRT. CI instaluje go, sprawdza skrót i wpis, odinstalowuje.
+
+- **Zakres instalacji (26.11.4):** przełącznik w pasku „Instalacja: dla wszystkich / tylko dla mnie” (zapamiętany w
+  `appmanager.json`). Tylko dla mnie: Linux – AppImage do `~/Applications/<id>.AppImage` (wersja w
+  `~/.local/share/vizrs-appmanager`, wpis w `~/.local/share/applications`, ikona), bez hasła; Windows – instalator Trio
+  z `/CURRENTUSER`, Artist – instalator NSIS (dla użytkownika); okno panelu CG Playout ma instalator tylko dla wszystkich
+  (karta podpowiada przełączenie); macOS – `~/Applications`. Instalacja w innym zakresie niż istniejąca = ostrzeżenie
+  „doda drugą kopię”.
+- **AppImage pobrane ręcznie (26.11.4):** AppManager rozpoznaje też AppImage spoza siebie – wpisy w menu użytkownika
+  wskazujące AppImage (AppImageLauncher, Gear Lever: `Exec=env DESKTOPINTEGRATION=1 …`, także dawne nazwy „VizRS Live”,
+  „VizRS Artist”) i pliki w `~/Applications`, `~/AppImages`, `~/.local/bin`, `/opt`, katalogu pobranych i pulpicie (nazwa
+  z wydania albo nadana przez menedżer, np. `vizrs_cg_artist.appimage`). Pierwszeństwo: wpis w menu, katalogi programów,
+  pobrane. Wersja z nazwy pliku (bez wersji w nazwie – „?”); karta proponuje „Zainstaluj kopię” zarządzaną przez AppManagera.
+- **Sumy z nazwami ze spacjami (26.11.4):** `SHA256SUMS.txt` CG Artist do 26.11.14 ma nazwy z bundlera Tauri ze spacjami,
+  a pliki w wydaniu – z kropkami (GitHub zamienia spacje); AppManager dopasowuje obie postaci. W CG Artist workflow wydania
+  nadaje nazwy z kropkami przed liczeniem sum.
 
 ## 4. Etapy
 

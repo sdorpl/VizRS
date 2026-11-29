@@ -99,8 +99,10 @@ pub fn parse_sums(text: &str) -> Vec<(String, String)> {
         .filter_map(|l| {
             let (h, n) = l.trim().split_once(char::is_whitespace)?;
             let n = n.trim().trim_start_matches('*');
-            (h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()) && safe_name(n))
-                .then(|| (h.to_ascii_lowercase(), n.to_string()))
+            // nazwy ze spacjami (bundler Tauri: „VizRS CG Artist_…”) – GitHub przy wgrywaniu zamienia spacje na kropki
+            let dotted = n.replace(' ', ".");
+            (h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()) && safe_name(&dotted))
+                .then(|| (h.to_ascii_lowercase(), dotted))
         })
         .collect()
 }
@@ -230,11 +232,13 @@ mod tests {
     fn reads_sums() {
         let h = "a".repeat(64);
         let text = format!(
-            "{h}  plik.deb\n{h} *plik2.exe\nzła linia\n{}  krótka\n{h}  ../x\n",
+            "{h}  plik.deb\n{h} *plik2.exe\nzła linia\n{}  krótka\n{h}  ../x\n{h}  VizRS CG Artist_26.11.14_amd64.deb\n",
             "b".repeat(10)
         );
         let s = parse_sums(&text);
-        assert_eq!(s.len(), 2);
+        assert_eq!(s.len(), 3);
+        // CG Artist 26.11.14: suma liczona dla nazwy ze spacjami, plik w wydaniu z kropkami
+        assert_eq!(sum_for(&s, "VizRS.CG.Artist_26.11.14_amd64.deb"), Some(h.as_str()));
         assert_eq!(sum_for(&s, "plik2.exe"), Some(h.as_str()));
         assert_eq!(sum_for(&s, "brak"), None);
     }
@@ -244,7 +248,7 @@ mod tests {
 #[cfg(test)]
 mod network {
     use super::*;
-    use crate::catalog::APPS;
+    use crate::catalog::{Scope, APPS};
     use crate::platform::{Arch, LinuxPkg, Os, Platform};
 
     #[test]
@@ -257,7 +261,7 @@ mod network {
             arch: Arch::X86_64,
             pkg: LinuxPkg::Apt,
         };
-        let (_, name) = trio.package_for(&p, rel.version.as_str()).unwrap();
+        let (_, name) = trio.package_for(&p, Scope::System, rel.version.as_str()).unwrap();
         let asset = rel.asset(&name).unwrap();
         let s = sums(&rel).unwrap();
         let want = sum_for(&s, &name).unwrap();

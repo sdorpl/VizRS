@@ -14,7 +14,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::catalog::{App, Kind};
+use crate::catalog::{App, Kind, Scope};
 use crate::platform::{LinuxPkg, Os, Platform};
 use crate::version::Version;
 
@@ -27,6 +27,10 @@ pub struct Installed {
     pub path: Option<PathBuf>,
     /// format instalacji na Linuksie (aktualizacja domyślnie tym samym formatem)
     pub kind: Option<Kind>,
+    /// instalacja tylko dla bieżącego użytkownika (katalog domowy, `HKCU`, `~/Applications`)
+    pub user: bool,
+    /// AppImage pobrany ręcznie (nie przez AppManagera) – aktualizacja zainstaluje kopię zarządzaną obok
+    pub foreign: bool,
 }
 
 const OPT: &str = "/opt/vizrs";
@@ -62,6 +66,8 @@ fn detect_linux(app: &App) -> Option<Installed> {
                     how: "pakiet .deb".into(),
                     path: None,
                     kind: Some(Kind::Deb),
+                    user: false,
+                    foreign: false,
                 });
             }
         }
@@ -74,19 +80,221 @@ fn detect_linux(app: &App) -> Option<Installed> {
                 how: "pakiet .rpm".into(),
                 path: None,
                 kind: Some(Kind::Rpm),
+                user: false,
+                foreign: false,
             });
         }
     }
-    let img = Path::new(OPT).join(format!("{}.AppImage", app.id));
-    img.is_file().then(|| {
-        let ver = std::fs::read_to_string(Path::new(OPT).join(format!("{}.version", app.id))).ok();
-        Installed {
-            version: ver.as_deref().and_then(Version::parse),
-            how: format!("AppImage w {OPT}"),
-            path: Some(img),
-            kind: Some(Kind::AppImage),
+    // AppImage zainstalowany przez AppManagera: dla wszystkich (/opt/vizrs) albo dla mnie (~/Applications)
+    let managed = [(PathBuf::from(OPT), PathBuf::from(OPT), false)]
+        .into_iter()
+        .chain(home().map(|h| (h.join("Applications"), data_home().join("vizrs-appmanager"), true)));
+    for (dir, verdir, user) in managed {
+        let img = dir.join(format!("{}.AppImage", app.id));
+        if img.is_file() {
+            let ver = std::fs::read_to_string(verdir.join(format!("{}.version", app.id))).ok();
+            return Some(Installed {
+                version: ver.as_deref().and_then(Version::parse),
+                how: format!("AppImage w {}", tilde(&dir)),
+                path: Some(img),
+                kind: Some(Kind::AppImage),
+                user,
+                foreign: false,
+            });
         }
+    }
+    foreign_appimage(app)
+}
+
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME").filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// `$XDG_DATA_HOME` albo `~/.local/share`.
+fn data_home() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home().map(|h| h.join(".local/share")))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+fn tilde(p: &Path) -> String {
+    match home().and_then(|h| p.strip_prefix(&h).ok().map(Path::to_path_buf)) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => p.display().to_string(),
+    }
+}
+
+/// Katalogi, w których ludzie trzymają pobrane AppImage: `~/Applications`, `~/.local/bin`, `~/Downloads`
+/// i katalog pobranych z `user-dirs.dirs` (np. `~/Pobrane`), `~/Desktop`, `/opt`.
+/// Ranga: 1 – katalogi programów (`~/Applications`, `~/AppImages`, `~/.local/bin`, `/opt`), 2 – pobrane i pulpit
+/// (luźne pliki, częściej stare wersje niż używana instalacja).
+fn appimage_dirs() -> Vec<(PathBuf, u8)> {
+    let Some(h) = home() else {
+        return vec![(PathBuf::from("/opt"), 1)];
+    };
+    // ~/AppImages – Gear Lever i podobne menedżery AppImage
+    let mut d = vec![
+        (h.join("Applications"), 1),
+        (h.join("AppImages"), 1),
+        (h.join(".local/bin"), 1),
+        (PathBuf::from("/opt"), 1),
+        (h.join("Downloads"), 2),
+        (h.join("Desktop"), 2),
+    ];
+    let cfg = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| h.join(".config"));
+    if let Ok(text) = std::fs::read_to_string(cfg.join("user-dirs.dirs")) {
+        d.extend(parse_user_dirs(&text, &h).into_iter().map(|p| (p, 2)));
+    }
+    d.dedup_by(|a, b| a.0 == b.0);
+    d
+}
+
+/// `XDG_DOWNLOAD_DIR="$HOME/Pobrane"` i `XDG_DESKTOP_DIR=…` z `user-dirs.dirs`.
+fn parse_user_dirs(text: &str, home: &Path) -> Vec<PathBuf> {
+    text.lines()
+        .filter_map(|l| {
+            let (k, v) = l.trim().split_once('=')?;
+            if k != "XDG_DOWNLOAD_DIR" && k != "XDG_DESKTOP_DIR" {
+                return None;
+            }
+            let v = v.trim().trim_matches('"');
+            let rest = v.strip_prefix("$HOME/")?;
+            (!rest.is_empty() && !rest.contains("..")).then(|| home.join(rest))
+        })
+        .collect()
+}
+
+/// Nazwa w postaci porównawczej: małe litery, `_` zamiast spacji, `-` i `.` (`VizRS CG Artist` → `vizrs_cg_artist`).
+fn norm(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c == ' ' || c == '-' || c == '.' {
+                '_'
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect()
+}
+
+/// Plik AppImage tej aplikacji: nazwa z wydania (`VizRS-Trio-26.11.17-…`) albo nadana przez menedżer AppImage
+/// (`vizrs_trio.appimage`, `VizRS_CG_Artist-x86_64.AppImage`).
+fn appimage_file_of(app: &App, file: &str, prefix: &str) -> bool {
+    if !file.to_ascii_lowercase().ends_with(".appimage") {
+        return false;
+    }
+    if file.starts_with(prefix) {
+        return true;
+    }
+    let f = norm(file);
+    app.names().any(|n| {
+        let n = norm(n);
+        f.strip_prefix(&n).is_some_and(|rest| rest.starts_with('_'))
     })
+}
+
+/// Wersja z nazwy AppImage z wydania: `VizRS-Trio-26.11.17-x86_64.AppImage` → 26.11.17 (także z dopiskiem
+/// po wersji, np. sumą AppImageLauncher).
+pub fn version_from_name(name: &str, prefix: &str) -> Option<Version> {
+    let rest = name.strip_prefix(prefix)?;
+    let v: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    Version::parse(v.trim_end_matches('.'))
+}
+
+/// AppImage pobrany ręcznie: wpis w menu użytkownika (`~/.local/share/applications`, np. z AppImageLauncher,
+/// Gear Lever) wskazujący AppImage tej aplikacji – to ten, którego operator używa – albo plik w znanych katalogach.
+/// Pierwszeństwo: wpis w menu, katalogi programów, pobrane; w tej samej randze – nowsza wersja.
+fn foreign_appimage(app: &App) -> Option<Installed> {
+    let (prefix, _) = app.appimage_name()?;
+    let mut found: Vec<(u8, Option<Version>, PathBuf)> = Vec::new();
+    for (dir, rank) in appimage_dirs() {
+        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        for e in rd.flatten().take(2000) {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if appimage_file_of(app, &name, prefix) && e.path().is_file() {
+                found.push((rank, version_from_name(&name, prefix), e.path()));
+            }
+        }
+    }
+    let apps = data_home().join("applications");
+    if let Ok(rd) = std::fs::read_dir(&apps) {
+        for e in rd.flatten().take(2000) {
+            let p = e.path();
+            if p.extension().is_none_or(|x| x != "desktop") {
+                continue;
+            }
+            let Ok(meta) = e.metadata() else { continue };
+            if meta.len() > 64 * 1024 {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&p) else {
+                continue;
+            };
+            if let Some(img) = desktop_appimage(&text, app, prefix) {
+                if img.is_file() {
+                    let v = img
+                        .file_name()
+                        .and_then(|n| version_from_name(&n.to_string_lossy(), prefix));
+                    found.push((0, v, img));
+                }
+            }
+        }
+    }
+    // ranga rosnąco, w niej wersja malejąco (nieznana – na końcu)
+    found.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)));
+    found.into_iter().next().map(|(_, version, path)| Installed {
+        version,
+        how: format!("AppImage (pobrany ręcznie) {}", tilde(&path)),
+        user: !path.starts_with("/opt"),
+        path: Some(path),
+        kind: Some(Kind::AppImage),
+        foreign: true,
+    })
+}
+
+/// Ścieżka AppImage z wpisu `.desktop`, jeśli to ta aplikacja (nazwa wpisu – także dawna – albo nazwa pliku).
+/// `Exec` bywa poprzedzony `env NAZWA=wartość` (Gear Lever: `env DESKTOPINTEGRATION=1 /…/x.appimage %f`).
+fn desktop_appimage(text: &str, app: &App, prefix: &str) -> Option<PathBuf> {
+    let mut exec = None;
+    let mut name_ok = false;
+    for l in text.lines() {
+        if let Some(v) = l.strip_prefix("Exec=") {
+            exec.get_or_insert(v.trim().to_string());
+        } else if let Some(v) = l.strip_prefix("Name=") {
+            let v = v.trim();
+            name_ok |= app.names().any(|n| v == n || v.starts_with(&format!("{n} ")));
+        }
+    }
+    let exec = exec?;
+    let mut rest = exec.as_str();
+    let prog = loop {
+        rest = rest.trim_start();
+        let (tok, tail) = if let Some(q) = rest.strip_prefix('"') {
+            let end = q.find('"')?;
+            (&q[..end], &q[end + 1..])
+        } else {
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            (&rest[..end], &rest[end..])
+        };
+        if tok.is_empty() {
+            return None;
+        }
+        if tok == "env" || (tok.contains('=') && !tok.starts_with('/')) {
+            rest = tail;
+            continue;
+        }
+        break tok.to_string();
+    };
+    let path = PathBuf::from(&prog);
+    let file_ok = path
+        .file_name()
+        .is_some_and(|n| appimage_file_of(app, &n.to_string_lossy(), prefix));
+    (path.is_absolute() && prog.to_ascii_lowercase().ends_with(".appimage") && (name_ok || file_ok)).then_some(path)
 }
 
 /// Wpisy „Programy i funkcje”: `reg query` dla komputera (64 i 32 bity) i bieżącego użytkownika.
@@ -135,6 +343,8 @@ fn detect_windows(app: &App) -> Option<Installed> {
                 how: format!("Programy i funkcje ({how})"),
                 path: exe,
                 kind: None,
+                user: root.starts_with("HKCU"),
+                foreign: false,
             });
         }
     }
@@ -180,9 +390,11 @@ fn detect_macos(app: &App) -> Option<Installed> {
             );
             Installed {
                 version: v.as_deref().and_then(Version::parse),
+                user: !p.starts_with("/Applications"),
                 how: format!("{}", p.parent().unwrap_or(&p).display()),
                 path: Some(p),
                 kind: None,
+                foreign: false,
             }
         })
 }
@@ -234,7 +446,15 @@ fn run(cmd: &mut Command) -> Result<(), String> {
     ))
 }
 
-pub fn install(app: &App, p: &Platform, kind: Kind, file: &Path, version: &Version, work: &Path) -> Result<(), String> {
+pub fn install(
+    app: &App,
+    p: &Platform,
+    kind: Kind,
+    scope: Scope,
+    file: &Path,
+    version: &Version,
+    work: &Path,
+) -> Result<(), String> {
     let f = file.to_str().ok_or("ścieżka paczki nie jest UTF-8")?;
     match kind {
         Kind::Deb => run(Command::new("pkexec").args(["apt-get", "install", "-y", "--allow-downgrades", f])),
@@ -245,12 +465,17 @@ pub fn install(app: &App, p: &Platform, kind: Kind, file: &Path, version: &Versi
             }
             _ => run(Command::new("pkexec").args(["dnf", "install", "-y", "--nogpgcheck", f])),
         },
+        Kind::AppImage if scope == Scope::User => install_appimage_user(app, file, version),
         Kind::AppImage => install_appimage(app, f, version, work),
-        // instalatory proszą o zgodę administratora (UAC) – uruchomienie z podniesieniem uprawnień
+        // dla wszystkich – instalatory proszą o zgodę administratora (UAC), dla mnie – bez podnoszenia uprawnień
+        Kind::InnoSetup if scope == Scope::User => {
+            run(Command::new(f).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]))
+        }
         Kind::InnoSetup => run_elevated(f, &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS"]),
         Kind::Msi => run(Command::new("msiexec").args(["/i", f, "/passive", "/norestart", "ALLUSERS=1"])),
+        Kind::Nsis if scope == Scope::User => run(Command::new(f).arg("/S")),
         Kind::Nsis => run_elevated(f, &["/S"]),
-        Kind::Dmg => install_dmg(app, f, work),
+        Kind::Dmg => install_dmg(app, f, scope, work),
     }
 }
 
@@ -300,7 +525,56 @@ command -v update-desktop-database >/dev/null && update-desktop-database -q /usr
         .arg(&icon))
 }
 
-fn install_dmg(app: &App, file: &str, work: &Path) -> Result<(), String> {
+/// AppImage tylko dla mnie, bez hasła: `~/Applications/<id>.AppImage`, wersja w `~/.local/share/vizrs-appmanager`,
+/// wpis w menu `~/.local/share/applications/<id>.desktop`, ikona w `~/.local/share/icons`. Podmiana pliku atomowo.
+fn install_appimage_user(app: &App, file: &Path, version: &Version) -> Result<(), String> {
+    let h = home().ok_or("brak katalogu domowego")?;
+    let dir = h.join("Applications");
+    let data = data_home();
+    let verdir = data.join("vizrs-appmanager");
+    let appsdir = data.join("applications");
+    let icondir = data.join("icons/hicolor/128x128/apps");
+    for d in [&dir, &verdir, &appsdir, &icondir] {
+        std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+    }
+    let dst = dir.join(format!("{}.AppImage", app.id));
+    let tmp = dir.join(format!(".{}.AppImage.tmp", app.id));
+    let write = || -> std::io::Result<()> {
+        std::fs::copy(file, &tmp)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
+        }
+        std::fs::File::open(&tmp)?.sync_all()?;
+        std::fs::rename(&tmp, &dst)?;
+        std::fs::write(verdir.join(format!("{}.version", app.id)), version.as_str())?;
+        std::fs::write(icondir.join(format!("{}.png", app.id)), app.icon)?;
+        std::fs::write(
+            appsdir.join(format!("{}.desktop", app.id)),
+            format!(
+                "[Desktop Entry]\nType=Application\nName={}\nComment={}\nExec=\"{}\" {}\nIcon={}\nTerminal=false\nCategories=AudioVideo;Video;\n",
+                app.name,
+                app.about,
+                dst.display(),
+                app.args.join(" "),
+                app.id
+            ),
+        )
+    };
+    write().map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("{}: {e}", dst.display())
+    })?;
+    let _ = Command::new("update-desktop-database")
+        .arg(&appsdir)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    Ok(())
+}
+
+fn install_dmg(app: &App, file: &str, scope: Scope, work: &Path) -> Result<(), String> {
     let mnt = work.join("dmg");
     std::fs::create_dir_all(&mnt).map_err(|e| format!("{}: {e}", mnt.display()))?;
     let m = mnt.to_str().ok_or("ścieżka nie jest UTF-8")?;
@@ -310,7 +584,12 @@ fn install_dmg(app: &App, file: &str, work: &Path) -> Result<(), String> {
         if !src.is_dir() {
             return Err(format!("w obrazie nie ma {}", app.mac_app));
         }
-        let dst = Path::new("/Applications").join(app.mac_app);
+        let base = match scope {
+            Scope::User => home().ok_or("brak katalogu domowego")?.join("Applications"),
+            Scope::System => PathBuf::from("/Applications"),
+        };
+        std::fs::create_dir_all(&base).map_err(|e| format!("{}: {e}", base.display()))?;
+        let dst = base.join(app.mac_app);
         let (s, d) = (src.to_string_lossy().into_owned(), dst.to_string_lossy().into_owned());
         // najpierw zwykłe kopiowanie (konto administratora pisze w /Applications), bez uprawnień – okno hasła systemu
         let direct = (|| {
@@ -319,7 +598,7 @@ fn install_dmg(app: &App, file: &str, work: &Path) -> Result<(), String> {
             }
             run(Command::new("ditto").args([&s, &d]))
         })();
-        if direct.is_err() {
+        if direct.is_err() && scope == Scope::System {
             run(Command::new("osascript").args([
                 "-e",
                 "on run argv",
@@ -330,6 +609,8 @@ fn install_dmg(app: &App, file: &str, work: &Path) -> Result<(), String> {
                 &s,
                 &d,
             ]))?;
+        } else {
+            direct?;
         }
         Ok(())
     })();
@@ -461,5 +742,105 @@ mod tests {
         assert_eq!(e[0]["DisplayVersion"], "26.11.16");
         assert_eq!(e[0]["InstallLocation"], "C:\\Program Files\\VizRS\\");
         assert!(e[0][""].ends_with("_is1"));
+    }
+
+    #[test]
+    fn appimage_names_and_desktop_entries() {
+        let p = "VizRS-Trio-";
+        let trio = &crate::catalog::APPS[0];
+        assert_eq!(
+            version_from_name("VizRS-Trio-26.11.17-x86_64.AppImage", p)
+                .unwrap()
+                .as_str(),
+            "26.11.17"
+        );
+        // AppImageLauncher dopisuje sumę po nazwie
+        assert_eq!(
+            version_from_name("VizRS-Trio-26.11.16-x86_64_ab12cd.AppImage", p)
+                .unwrap()
+                .as_str(),
+            "26.11.16"
+        );
+        assert!(version_from_name("VizRS-Trio-.AppImage", p).is_none());
+        let a = "VizRS.CG.Artist_";
+        assert_eq!(
+            version_from_name("VizRS.CG.Artist_26.11.14_amd64.AppImage", a)
+                .unwrap()
+                .as_str(),
+            "26.11.14"
+        );
+        let d = "[Desktop Entry]\nName=VizRS Trio\nExec=\"/home/o/Applications/VizRS-Trio-26.11.17-x86_64_ab.AppImage\" %U\n";
+        assert_eq!(
+            desktop_appimage(d, trio, p),
+            Some(PathBuf::from(
+                "/home/o/Applications/VizRS-Trio-26.11.17-x86_64_ab.AppImage"
+            ))
+        );
+        // inna aplikacja – nie ta nazwa i nie ten plik
+        let other = "[Desktop Entry]\nName=Inny\nExec=/home/o/Inny.AppImage\n";
+        assert_eq!(desktop_appimage(other, trio, p), None);
+        // wpis bez AppImage (np. z .deb)
+        assert_eq!(
+            desktop_appimage("Name=VizRS Trio\nExec=/usr/lib/vizrs/vizrs-window trio\n", trio, p),
+            None
+        );
+        let dirs = parse_user_dirs(
+            "XDG_DOWNLOAD_DIR=\"$HOME/Pobrane\"\nXDG_MUSIC_DIR=\"$HOME/Muzyka\"\nXDG_DESKTOP_DIR=\"/etc\"\n",
+            Path::new("/home/o"),
+        );
+        assert_eq!(dirs, vec![PathBuf::from("/home/o/Pobrane")]);
+    }
+
+    #[test]
+    fn appimages_from_managers() {
+        let trio = &crate::catalog::APPS[0];
+        let artist = &crate::catalog::APPS[1];
+        let gl = "Name=VizRS CG Artist\nExec=env DESKTOPINTEGRATION=1 /home/o/AppImages/vizrs_cg_artist.appimage %f\n";
+        assert_eq!(
+            desktop_appimage(gl, artist, "VizRS.CG.Artist_"),
+            Some(PathBuf::from("/home/o/AppImages/vizrs_cg_artist.appimage"))
+        );
+        // dawna nazwa okna panelu
+        let live = "Name=VizRS Live\nExec=env DESKTOPINTEGRATION=1 /home/o/AppImages/vizrs_live.appimage\n";
+        assert!(desktop_appimage(live, &crate::catalog::APPS[2], "VizRS-CG-Playout-").is_some());
+        assert!(appimage_file_of(trio, "vizrs_trio.appimage", "VizRS-Trio-"));
+        assert!(appimage_file_of(
+            artist,
+            "VizRS_CG_Artist-x86_64.AppImage",
+            "VizRS.CG.Artist_"
+        ));
+        assert!(!appimage_file_of(trio, "vizrs_cg_artist.appimage", "VizRS-Trio-"));
+        assert!(!appimage_file_of(trio, "vizrs_trio.deb", "VizRS-Trio-"));
+        assert!(!appimage_file_of(trio, "vizrs_triox.appimage", "VizRS-Trio-"));
+    }
+
+    /// Instalacja AppImage „tylko dla mnie” w tymczasowym katalogu domowym i wykrycie jej jako zarządzanej.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn user_appimage_install_and_detect() {
+        let home = std::env::temp_dir().join(format!("vizrs-am-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        let src = home.join("pobrany.AppImage");
+        std::fs::write(&src, b"#!/bin/sh\necho appimage\n").unwrap();
+        // jedyny test zmieniający HOME / XDG_DATA_HOME (reszta testów ich nie czyta)
+        std::env::set_var("HOME", &home);
+        std::env::set_var("XDG_DATA_HOME", home.join(".local/share"));
+        // Artist: bez paczki systemowej na komputerze dewelopera (Trio bywa w /opt/vizrs – ma pierwszeństwo)
+        let app = &crate::catalog::APPS[1];
+        install_appimage_user(app, &src, &Version::parse("26.11.14").unwrap()).unwrap();
+        let img = home.join("Applications/vizrs-cg-artist.AppImage");
+        assert!(img.is_file());
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&img).unwrap().permissions().mode() & 0o777, 0o755);
+        let desk = std::fs::read_to_string(home.join(".local/share/applications/vizrs-cg-artist.desktop")).unwrap();
+        assert!(desk.contains(&format!("Exec=\"{}\"", img.display())), "{desk}");
+        assert!(home
+            .join(".local/share/icons/hicolor/128x128/apps/vizrs-cg-artist.png")
+            .is_file());
+        let d = detect_linux(app).unwrap();
+        assert_eq!(d.version.unwrap().as_str(), "26.11.14");
+        assert!(d.user && !d.foreign && d.kind == Some(Kind::AppImage));
+        let _ = std::fs::remove_dir_all(&home);
     }
 }

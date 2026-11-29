@@ -4,21 +4,62 @@
 
 use crate::platform::{Arch, LinuxPkg, Os, Platform};
 
+/// Zakres instalacji: dla wszystkich (systemowo, hasło / UAC) albo tylko dla bieżącego użytkownika.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    System,
+    User,
+}
+
+impl Scope {
+    pub fn label(self) -> &'static str {
+        match self {
+            Scope::System => "dla wszystkich",
+            Scope::User => "tylko dla mnie",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Scope::System => "system",
+            Scope::User => "user",
+        }
+    }
+
+    pub fn from_key(k: &str) -> Option<Scope> {
+        [Scope::System, Scope::User].into_iter().find(|s| s.key() == k)
+    }
+
+    fn bit(self) -> u8 {
+        match self {
+            Scope::System => SYS,
+            Scope::User => USR,
+        }
+    }
+}
+
+/// Paczka instaluje dla wszystkich.
+const SYS: u8 = 1;
+/// Paczka instaluje dla bieżącego użytkownika.
+const USR: u8 = 2;
+const BOTH: u8 = SYS | USR;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// pakiet Debian/Ubuntu – `apt-get install`
     Deb,
     /// pakiet Fedora/openSUSE – `dnf` / `zypper`
     Rpm,
-    /// AppImage – do `/opt/vizrs/<id>.AppImage` z wpisem w menu
+    /// AppImage – do `/opt/vizrs/<id>.AppImage` (dla wszystkich) albo `~/Applications/<id>.AppImage` (dla mnie),
+    /// z wpisem w menu
     AppImage,
-    /// instalator Inno Setup (okno Trio) – `/ALLUSERS`
+    /// instalator Inno Setup (okno Trio) – `/ALLUSERS` albo `/CURRENTUSER`
     InnoSetup,
     /// pakiet Windows Installer – `msiexec /i`
     Msi,
-    /// instalator NSIS z bundlera Tauri
+    /// instalator NSIS z bundlera Tauri (tryb ustalony w paczce: okno panelu – dla wszystkich, Artist – dla użytkownika)
     Nsis,
-    /// obraz macOS z aplikacją `.app` – do `/Applications`
+    /// obraz macOS z aplikacją `.app` – do `/Applications` albo `~/Applications`
     Dmg,
 }
 
@@ -52,11 +93,13 @@ pub struct App {
     /// identyfikator: litery, cyfry i `-` (nazwa pliku AppImage w `/opt/vizrs`, wpis menu)
     pub id: &'static str,
     pub name: &'static str,
+    /// dawne nazwy (wpisy w menu AppImage z wcześniejszych wersji: „VizRS Live”, „VizRS Artist”)
+    pub aliases: &'static [&'static str],
     pub about: &'static str,
     /// `właściciel/repo` na GitHubie
     pub repo: &'static str,
-    /// paczki w kolejności pierwszeństwa dla danego systemu
-    pub packages: &'static [(Kind, &'static str)],
+    /// paczki: rodzaj, wzór nazwy, zakresy instalacji (`SYS`, `USR`, `BOTH`)
+    pub packages: &'static [(Kind, &'static str, u8)],
     /// nazwa pakietu `.deb`
     pub deb: Option<&'static str>,
     /// nazwa pakietu `.rpm`
@@ -82,14 +125,15 @@ pub const APPS: &[App] = &[
     App {
         id: "vizrs-trio",
         name: "VizRS Trio",
+        aliases: &[],
         about: "Playout grafiki na żywo: strony, rundown, TAKE / CONTINUE / OUT, podgląd wyjścia dla OBS.",
         repo: "sdorpl/VizRS-CG-System",
         packages: &[
-            (Kind::Deb, "vizrs_{v}_amd64.deb"),
-            (Kind::Rpm, "vizrs-{v}-1.x86_64.rpm"),
-            (Kind::AppImage, "VizRS-Trio-{v}-x86_64.AppImage"),
-            (Kind::InnoSetup, "VizRS-Trio-{v}-windows-x86_64-setup.exe"),
-            (Kind::Dmg, "VizRS-Trio-{v}-macos-arm64.dmg"),
+            (Kind::Deb, "vizrs_{v}_amd64.deb", SYS),
+            (Kind::Rpm, "vizrs-{v}-1.x86_64.rpm", SYS),
+            (Kind::AppImage, "VizRS-Trio-{v}-x86_64.AppImage", BOTH),
+            (Kind::InnoSetup, "VizRS-Trio-{v}-windows-x86_64-setup.exe", BOTH),
+            (Kind::Dmg, "VizRS-Trio-{v}-macos-arm64.dmg", BOTH),
         ],
         deb: Some("vizrs"),
         rpm: Some("vizrs"),
@@ -105,14 +149,17 @@ pub const APPS: &[App] = &[
     App {
         id: "vizrs-cg-artist",
         name: "VizRS CG Artist",
+        aliases: &["VizRS Artist"],
         about: "Edytor scen i animacji grafiki: kanwa, oś czasu, paczki .cgpack, wysyłka na serwer VizRS.",
         repo: "sdorpl/VizRS-CG-Artist",
         packages: &[
-            (Kind::Deb, "VizRS.CG.Artist_{v}_amd64.deb"),
-            (Kind::Rpm, "VizRS.CG.Artist-{v}-1.x86_64.rpm"),
-            (Kind::AppImage, "VizRS.CG.Artist_{v}_amd64.AppImage"),
-            (Kind::Msi, "VizRS.CG.Artist_{v}_x64_en-US.msi"),
-            (Kind::Dmg, "VizRS.CG.Artist_{v}_aarch64.dmg"),
+            (Kind::Deb, "VizRS.CG.Artist_{v}_amd64.deb", SYS),
+            (Kind::Rpm, "VizRS.CG.Artist-{v}-1.x86_64.rpm", SYS),
+            (Kind::AppImage, "VizRS.CG.Artist_{v}_amd64.AppImage", BOTH),
+            (Kind::Msi, "VizRS.CG.Artist_{v}_x64_en-US.msi", SYS),
+            // instalator NSIS z bundlera Tauri w trybie domyślnym – dla bieżącego użytkownika
+            (Kind::Nsis, "VizRS-CG-Artist-{v}-windows-x86_64-setup.exe", USR),
+            (Kind::Dmg, "VizRS.CG.Artist_{v}_aarch64.dmg", BOTH),
         ],
         deb: Some("viz-rs-cg-artist"),
         rpm: Some("viz-rs-cg-artist"),
@@ -128,14 +175,16 @@ pub const APPS: &[App] = &[
     App {
         id: "vizrs-cg-playout",
         name: "VizRS CG Playout",
+        aliases: &["VizRS Live"],
         about: "Okno panelu kanału: ramówka, grafika VizRS, sloty na żywo i podgląd emisji na serwerze.",
         repo: "sdorpl/VizRS-CG-Playout",
         packages: &[
-            (Kind::Deb, "VizRS-CG-Playout-{v}-amd64.deb"),
-            (Kind::Rpm, "VizRS-CG-Playout-{v}-x86_64.rpm"),
-            (Kind::AppImage, "VizRS-CG-Playout-{v}-x86_64.AppImage"),
-            (Kind::Nsis, "VizRS-CG-Playout-{v}-windows-x86_64-setup.exe"),
-            (Kind::Dmg, "VizRS-CG-Playout-{v}-macos-arm64.dmg"),
+            (Kind::Deb, "VizRS-CG-Playout-{v}-amd64.deb", SYS),
+            (Kind::Rpm, "VizRS-CG-Playout-{v}-x86_64.rpm", SYS),
+            (Kind::AppImage, "VizRS-CG-Playout-{v}-x86_64.AppImage", BOTH),
+            // installMode perMachine (od 26.11.41) – tylko dla wszystkich
+            (Kind::Nsis, "VizRS-CG-Playout-{v}-windows-x86_64-setup.exe", SYS),
+            (Kind::Dmg, "VizRS-CG-Playout-{v}-macos-arm64.dmg", BOTH),
         ],
         deb: Some("viz-rs-cg-playout"),
         rpm: Some("viz-rs-cg-playout"),
@@ -150,16 +199,19 @@ pub const APPS: &[App] = &[
     },
 ];
 
-/// Rodzaje paczek dla systemu w kolejności pierwszeństwa (instalacja systemowa).
-pub fn kinds_for(p: &Platform) -> &'static [Kind] {
-    match (p.os, p.arch) {
-        (Os::Linux, Arch::X86_64) => match p.pkg {
+/// Rodzaje paczek dla systemu i zakresu w kolejności pierwszeństwa. Tylko dla mnie: `.deb` / `.rpm` / `.msi`
+/// instalują zawsze systemowo, więc na Linuksie zostaje AppImage w katalogu domowym.
+pub fn kinds_for(p: &Platform, scope: Scope) -> &'static [Kind] {
+    match (p.os, p.arch, scope) {
+        (Os::Linux, Arch::X86_64, Scope::System) => match p.pkg {
             LinuxPkg::Apt => &[Kind::Deb, Kind::AppImage],
             LinuxPkg::Dnf | LinuxPkg::Zypper => &[Kind::Rpm, Kind::AppImage],
             LinuxPkg::None => &[Kind::AppImage],
         },
-        (Os::Windows, Arch::X86_64) => &[Kind::Msi, Kind::InnoSetup, Kind::Nsis],
-        (Os::Macos, Arch::Aarch64) => &[Kind::Dmg],
+        (Os::Linux, Arch::X86_64, Scope::User) => &[Kind::AppImage],
+        (Os::Windows, Arch::X86_64, Scope::System) => &[Kind::Msi, Kind::InnoSetup, Kind::Nsis],
+        (Os::Windows, Arch::X86_64, Scope::User) => &[Kind::InnoSetup, Kind::Nsis],
+        (Os::Macos, Arch::Aarch64, _) => &[Kind::Dmg],
         // Linux arm64, Windows arm64, Mac z Intelem – pakiet nie wydaje okien na te procesory
         _ => &[],
     }
@@ -168,36 +220,58 @@ pub fn kinds_for(p: &Platform) -> &'static [Kind] {
 impl App {
     /// Paczka dla systemu: (rodzaj, nazwa pliku) z wersją `v` (bez „v”).
     #[cfg(test)]
-    pub fn package_for(&self, p: &Platform, v: &str) -> Option<(Kind, String)> {
-        self.packages_for(p, v).into_iter().next()
+    pub fn package_for(&self, p: &Platform, scope: Scope, v: &str) -> Option<(Kind, String)> {
+        self.packages_for(p, scope, v).into_iter().next()
     }
 
-    /// Wszystkie paczki dla systemu w kolejności pierwszeństwa.
-    pub fn packages_for(&self, p: &Platform, v: &str) -> Vec<(Kind, String)> {
-        kinds_for(p)
+    /// Wszystkie paczki dla systemu i zakresu w kolejności pierwszeństwa.
+    pub fn packages_for(&self, p: &Platform, scope: Scope, v: &str) -> Vec<(Kind, String)> {
+        kinds_for(p, scope)
             .iter()
             .filter_map(|k| {
                 self.packages
                     .iter()
-                    .find(|(pk, _)| pk == k)
-                    .map(|(k, pat)| (*k, pat.replace("{v}", v)))
+                    .find(|(pk, _, sc)| pk == k && sc & scope.bit() != 0)
+                    .map(|(k, pat, _)| (*k, pat.replace("{v}", v)))
             })
             .collect()
     }
 
-    /// Paczki dla systemu, które są w wydaniu (wybór na Linuksie: `.deb` / `.rpm` albo AppImage).
-    pub fn available(&self, p: &Platform, v: &str, has: impl Fn(&str) -> bool) -> Vec<(Kind, String)> {
-        self.packages_for(p, v).into_iter().filter(|(_, n)| has(n)).collect()
+    /// Paczki dla systemu i zakresu, które są w wydaniu (wybór na Linuksie: `.deb` / `.rpm` albo AppImage).
+    pub fn available(&self, p: &Platform, scope: Scope, v: &str, has: impl Fn(&str) -> bool) -> Vec<(Kind, String)> {
+        self.packages_for(p, scope, v)
+            .into_iter()
+            .filter(|(_, n)| has(n))
+            .collect()
     }
 
     /// Pierwsza paczka dla systemu, która jest w wydaniu (starsze wydania nie mają np. `.deb` okna panelu);
     /// bez żadnej – pierwsza z listy (do komunikatu „brak pliku w wydaniu”).
-    pub fn package_in(&self, p: &Platform, v: &str, has: impl Fn(&str) -> bool) -> Option<(Kind, String)> {
-        let all = self.packages_for(p, v);
+    pub fn package_in(
+        &self,
+        p: &Platform,
+        scope: Scope,
+        v: &str,
+        has: impl Fn(&str) -> bool,
+    ) -> Option<(Kind, String)> {
+        let all = self.packages_for(p, scope, v);
         all.iter()
             .find(|(_, n)| has(n))
             .cloned()
             .or_else(|| all.into_iter().next())
+    }
+
+    /// Początek i koniec nazwy AppImage z wydania (wykrywanie AppImage pobranych ręcznie).
+    pub fn appimage_name(&self) -> Option<(&'static str, &'static str)> {
+        self.packages
+            .iter()
+            .find(|(k, _, _)| *k == Kind::AppImage)
+            .and_then(|(_, pat, _)| pat.split_once("{v}"))
+    }
+
+    /// Nazwy do rozpoznawania AppImage pobranych ręcznie: bieżąca i dawne.
+    pub fn names(&self) -> impl Iterator<Item = &'static str> + '_ {
+        std::iter::once(self.name).chain(self.aliases.iter().copied())
     }
 
     pub fn releases_url(&self) -> String {
@@ -231,42 +305,72 @@ mod tests {
         let trio = &APPS[0];
         let deb = p(Os::Linux, Arch::X86_64, LinuxPkg::Apt);
         assert_eq!(
-            trio.package_for(&deb, "26.11.16"),
+            trio.package_for(&deb, Scope::System, "26.11.16"),
             Some((Kind::Deb, "vizrs_26.11.16_amd64.deb".into()))
         );
         // Fedora: .rpm wszystkich trzech (Trio od wydania po 26.11.16, okno panelu po 26.11.40)
         let rpm = p(Os::Linux, Arch::X86_64, LinuxPkg::Dnf);
         assert_eq!(
-            trio.package_for(&rpm, "26.11.17").unwrap().1,
+            trio.package_for(&rpm, Scope::System, "26.11.17").unwrap().1,
             "vizrs-26.11.17-1.x86_64.rpm"
         );
         assert_eq!(
-            APPS[1].package_for(&rpm, "26.11.14").unwrap().1,
+            APPS[1].package_for(&rpm, Scope::System, "26.11.14").unwrap().1,
             "VizRS.CG.Artist-26.11.14-1.x86_64.rpm"
         );
         // okno panelu: .deb od wydania po 26.11.40; w starszym wydaniu (bez .deb) – AppImage, który w nim jest
         assert_eq!(
-            APPS[2].package_for(&deb, "26.11.41").unwrap().1,
+            APPS[2].package_for(&deb, Scope::System, "26.11.41").unwrap().1,
             "VizRS-CG-Playout-26.11.41-amd64.deb"
         );
         let old = ["VizRS-CG-Playout-26.11.40-x86_64.AppImage"];
         assert_eq!(
-            APPS[2].package_in(&deb, "26.11.40", |n| old.contains(&n)).unwrap(),
+            APPS[2]
+                .package_in(&deb, Scope::System, "26.11.40", |n| old.contains(&n))
+                .unwrap(),
             (Kind::AppImage, old[0].to_string())
         );
         // nic z listy w wydaniu – pierwsza paczka (komunikat o braku)
-        assert_eq!(APPS[2].package_in(&deb, "1", |_| false).unwrap().0, Kind::Deb);
+        assert_eq!(
+            APPS[2].package_in(&deb, Scope::System, "1", |_| false).unwrap().0,
+            Kind::Deb
+        );
         let win = p(Os::Windows, Arch::X86_64, LinuxPkg::None);
-        assert_eq!(APPS[1].package_for(&win, "26.11.14").unwrap().0, Kind::Msi);
-        assert_eq!(trio.package_for(&win, "26.11.16").unwrap().0, Kind::InnoSetup);
+        assert_eq!(
+            APPS[1].package_for(&win, Scope::System, "26.11.14").unwrap().0,
+            Kind::Msi
+        );
+        assert_eq!(
+            trio.package_for(&win, Scope::System, "26.11.16").unwrap().0,
+            Kind::InnoSetup
+        );
         let mac = p(Os::Macos, Arch::Aarch64, LinuxPkg::None);
         assert_eq!(
-            APPS[2].package_for(&mac, "26.11.40").unwrap().1,
+            APPS[2].package_for(&mac, Scope::System, "26.11.40").unwrap().1,
             "VizRS-CG-Playout-26.11.40-macos-arm64.dmg"
         );
         // Mac z Intelem: paczki tylko na Apple Silicon
         assert!(trio
-            .package_for(&p(Os::Macos, Arch::X86_64, LinuxPkg::None), "1")
+            .package_for(&p(Os::Macos, Arch::X86_64, LinuxPkg::None), Scope::System, "1")
             .is_none());
+    }
+
+    #[test]
+    fn user_scope() {
+        let deb = p(Os::Linux, Arch::X86_64, LinuxPkg::Apt);
+        // tylko dla mnie na Linuksie – AppImage w katalogu domowym
+        assert_eq!(APPS[0].package_for(&deb, Scope::User, "1").unwrap().0, Kind::AppImage);
+        let win = p(Os::Windows, Arch::X86_64, LinuxPkg::None);
+        assert_eq!(APPS[0].package_for(&win, Scope::User, "1").unwrap().0, Kind::InnoSetup);
+        // Artist: dla wszystkich .msi, dla mnie instalator NSIS
+        assert_eq!(APPS[1].package_for(&win, Scope::System, "1").unwrap().0, Kind::Msi);
+        assert_eq!(
+            APPS[1].package_for(&win, Scope::User, "26.11.14").unwrap().1,
+            "VizRS-CG-Artist-26.11.14-windows-x86_64-setup.exe"
+        );
+        // okno panelu: instalator tylko dla wszystkich
+        assert!(APPS[2].package_for(&win, Scope::User, "1").is_none());
+        assert_eq!(APPS[0].appimage_name(), Some(("VizRS-Trio-", "-x86_64.AppImage")));
+        assert_eq!(Scope::from_key("user"), Some(Scope::User));
     }
 }
