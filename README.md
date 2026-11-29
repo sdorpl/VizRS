@@ -190,16 +190,17 @@ stacji. Jedna wersja i jedno wydanie dla wszystkich składników.
 
 ### 2.4. Aplikacje natywne – Linux, Windows, macOS
 
-Pakiet ma trzy programy okienne (desktopowe), wszystkie na **Tauri 2** z systemowym silnikiem stron: **WebKitGTK 4.1**
+Pakiet ma trzy programy okienne (desktopowe) na **Tauri 2** i launcher **VizRS AppManager** na egui (bez WebView, [PLAN-appmanager.md](PLAN-appmanager.md)), który je instaluje, aktualizuje i uruchamia. Okna Tauri używają systemowego silnika stron: **WebKitGTK 4.1**
 (Linux), **WebView2** (Windows) i **WKWebView** (macOS). Serwery pakietu (`vizrs`, `vizrs-cg`, `vizrs-live`) i ErsatzTV
 działają osobno – okna albo uruchamiają lokalny serwer, albo łączą się z serwerem zdalnym przez wbudowanego pośrednika,
 który trzyma token lub sesję konta (strona w oknie ich nie zna).
 
 | Program | Aplikacja pakietu | Do czego | Linux | Windows | macOS |
 |---|---|---|---|---|---|
-| **VizRS Trio** (`vizrs-shell`) | CG System | okno Trio i podglądu wyjścia; bez serwera zdalnego uruchamia lokalny `vizrs` jako osobny proces (awaria okna nie zdejmuje anteny), z `--connect` łączy się z serwerem zdalnym (token albo konto panelu); zasobnik, skróty globalne TAKE / CONTINUE / OUT, wiele monitorów | AppImage `VizRS-Trio-…-x86_64.AppImage`, `vizrs_…_amd64.deb`, archiwum `.tar.gz` (x86_64) | instalator `VizRS-Trio-…-windows-x86_64-setup.exe` (Menu Start, bez uprawnień administratora albo dla wszystkich), archiwum `.zip` | `VizRS-Trio-…-macos-arm64.dmg` z **VizRS Trio.app** (Apple Silicon, od 26.11.15), archiwum `.tar.gz` z binarkami |
+| **VizRS Trio** (`vizrs-shell`) | CG System | okno Trio i podglądu wyjścia; bez serwera zdalnego uruchamia lokalny `vizrs` jako osobny proces (awaria okna nie zdejmuje anteny), z `--connect` łączy się z serwerem zdalnym (token albo konto panelu); zasobnik, skróty globalne TAKE / CONTINUE / OUT, wiele monitorów | AppImage `VizRS-Trio-…-x86_64.AppImage`, `vizrs_…_amd64.deb`, `vizrs-…-1.x86_64.rpm` (od 26.11.17), archiwum `.tar.gz` (x86_64) | instalator `VizRS-Trio-…-windows-x86_64-setup.exe` (Menu Start, bez uprawnień administratora albo dla wszystkich), archiwum `.zip` | `VizRS-Trio-…-macos-arm64.dmg` z **VizRS Trio.app** (Apple Silicon, od 26.11.15), archiwum `.tar.gz` z binarkami |
 | **VizRS CG Artist** (`vizrs-cg-artist`) | CG Artist | edytor scen i animacji; działa lokalnie bez serwera albo na serwerze zdalnym `vizrs`; otwiera pliki `.cgpack` | `.deb`, `.rpm`, AppImage (x86_64) | `.msi` i instalator `.exe` (x86_64) | `.dmg` (Apple Silicon, aarch64) |
-| **Okno panelu VizRS CG Playout** (`vizrs-cg-playout`, do 26.11.38 `vizrs-live-desktop`) | CG Playout | natywny klient panelu kanału na serwerze (token albo konto operatora); podgląd strumieni (GStreamer w paczce) i grafiki VizRS `/output` przez lokalnego pośrednika, Trio i odnośniki – w przeglądarce systemowej | AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | instalator `VizRS-CG-Playout-…-windows-x86_64-setup.exe` (dla użytkownika, od 26.11.39) | `VizRS-CG-Playout-…-macos-arm64.dmg` (Apple Silicon, od 26.11.39) |
+| **Okno panelu VizRS CG Playout** (`vizrs-cg-playout`, do 26.11.38 `vizrs-live-desktop`) | CG Playout | natywny klient panelu kanału na serwerze (token albo konto operatora); podgląd strumieni (GStreamer w paczce) i grafiki VizRS `/output` przez lokalnego pośrednika, Trio i odnośniki – w przeglądarce systemowej | `VizRS-CG-Playout-…-amd64.deb`, `…-x86_64.rpm` (od 26.11.41), AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | instalator `VizRS-CG-Playout-…-windows-x86_64-setup.exe` (od 26.11.39; dla wszystkich od 26.11.41) | `VizRS-CG-Playout-…-macos-arm64.dmg` (Apple Silicon, od 26.11.39) |
+| **VizRS AppManager** (`vizrs-appmanager`) | centrum (`appmanager/`) | launcher: instaluje (systemowo), aktualizuje i uruchamia trzy okna wyżej z ich wydań GitHuba, paczki sprawdzane sumą SHA-256; interfejs egui (bez WebView) w wyglądzie pakietu | `vizrs-appmanager_…_amd64.deb`, `vizrs-appmanager-…-1.x86_64.rpm`, `.tar.gz` | archiwum `.zip` | `.dmg` (Apple Silicon) |
 
 **Składniki tylko CLI + web (bez okna natywnego):** uruchamia się je z wiersza poleceń, jako usługę albo w Dockerze,
 a obsługuje przez przeglądarkę albo API.
@@ -218,8 +219,11 @@ Uwagi:
 - **Bez okna natywnego** wszystko działa w przeglądarce: Trio i `/output` z serwera `vizrs`, panel kanału z serwera
   `vizrs-live`. `vizrs trio|output|artist` otwiera też okno aplikacji Chromium / Edge bez pasków (wszystkie systemy), a
   `vizrs-app` na Windows uruchamia je ze skrótu bez okna konsoli.
-- **Okno panelu CG Playout** od 26.11.39 wychodzi na trzy systemy: AppImage (Linux x86_64), instalator NSIS (Windows x86_64)
-  i `.dmg` (macOS Apple Silicon); starsze wydania – tylko AppImage.
+- **Okno panelu CG Playout** od 26.11.39 wychodzi na trzy systemy, od 26.11.41 także jako `.deb` i `.rpm` (Linux), a instalator
+  NSIS instaluje dla wszystkich (Program Files); 26.11.39–26.11.40 instalowały dla użytkownika – tę kopię odinstaluj.
+- **VizRS AppManager** wybiera dla systemu pierwszą paczkę z listy, która jest w wydaniu (Linux: `.deb` albo `.rpm`, potem
+  AppImage; Windows: `.msi`, instalator Inno, NSIS; macOS: `.dmg`), sprawdza ją sumą z `SHA256SUMS.txt` i instaluje
+  systemowo (pkexec / UAC / `/Applications`); działającej aplikacji nie podmienia.
 - **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
   uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
 - **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza
