@@ -47,6 +47,11 @@ codesign --verify --deep --strict "$APP"
 ln -s /Applications "$STAGE/Applications"
 DMG="$OUT/VizRS-AppManager-$VER-macos-arm64.dmg"
 rm -f "$DMG"
-hdiutil create -volname "VizRS AppManager $VER" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
-hdiutil verify "$DMG" >/dev/null
+# hdiutil na runnerach macOS potrafi zwrócić „Resource temporarily unavailable” – do trzech prób
+for i in 1 2 3; do
+  rm -f "$DMG"
+  hdiutil create -volname "VizRS AppManager $VER" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null && hdiutil verify "$DMG" >/dev/null && break
+  [ "$i" = 3 ] && { echo "macos.sh: hdiutil nie utworzył obrazu" >&2; exit 1; }
+  sleep 5
+done
 echo "$DMG"
