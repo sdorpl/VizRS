@@ -21,6 +21,8 @@ mod theme;
 mod ui;
 mod version;
 
+use lang::tf;
+
 /// PNG RGBA8 → (szerokość, wysokość, piksele). Tylko ikony wbudowane w program.
 pub fn decode_png(bytes: &[u8]) -> Option<(usize, usize, Vec<u8>)> {
     let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -72,14 +74,43 @@ fn main() {
         viewport,
         ..Default::default()
     };
+    // program okienkowy Windows nie ma konsoli – błąd startu i panika muszą być widoczne w oknie komunikatu
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        default_hook(info);
+        // bez słownika (`lang` pod blokadą – panika w jej trakcie zakleszczyłaby hook); treść paniki i tak po angielsku
+        error_box(&info.to_string());
+    }));
     if let Err(e) = eframe::run_native(
         "VizRS AppManager",
         options,
         Box::new(|cc| Ok(Box::new(ui::Manager::new(cc)))),
     ) {
         eprintln!("vizrs-appmanager: {e}");
+        error_box(&format!(
+            "{}\n\n{}",
+            tf("Nie udało się otworzyć okna: {e}", &[("e", &e.to_string())]),
+            lang::t("VizRS AppManager rysuje okno przez OpenGL 2.0 lub nowszy. Zainstaluj aktualny sterownik karty graficznej (w maszynie wirtualnej – z obsługą akceleracji 3D); pulpit zdalny i „Podstawowy sterownik ekranu” firmy Microsoft OpenGL 2.0 nie mają.")
+        ));
         std::process::exit(1);
     }
+}
+
+/// Okno komunikatu o błędzie (Windows); gdzie indziej wystarcza stderr.
+fn error_box(msg: &str) {
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn MessageBoxW(hwnd: *mut std::ffi::c_void, text: *const u16, caption: *const u16, ty: u32) -> i32;
+        }
+        let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (text, caption) = (w(msg), w("VizRS AppManager"));
+        // MB_OK | MB_ICONERROR
+        unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), 0x10) };
+    }
+    #[cfg(not(windows))]
+    let _ = msg;
 }
 
 #[cfg(test)]

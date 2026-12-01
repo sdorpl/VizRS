@@ -8,6 +8,10 @@ $exe = 'appmanager/target/release/vizrs-appmanager.exe'
 # bez VCRUNTIME140.dll (statyczny CRT, appmanager/.cargo/config.toml)
 $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe))
 if ($t -match '(?i)vcruntime\d+\.dll|msvcp\d+\.dll') { throw "$exe wymaga $($Matches[0]) (Visual C++ Redistributable)" }
+# zasoby z build.rs (ikona, manifest, VERSIONINFO) – bez nich plik nie ma ikony ani opisu
+$vi = (Get-Item $exe).VersionInfo
+if ($vi.FileDescription -ne 'VizRS AppManager') { throw "$exe bez zasobów (VERSIONINFO: '$($vi.FileDescription)') – build.rs" }
+"zasoby: $($vi.FileDescription) $($vi.FileVersion)"
 iscc "/DAppVersion=$Version" appmanager/packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw "iscc: kod $LASTEXITCODE" }
 $setup = Get-Item "dist/VizRS-AppManager-$Version-windows-x86_64-setup.exe"

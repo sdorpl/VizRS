@@ -62,6 +62,10 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 - **Instalator Windows AppManagera (26.11.3):** Inno Setup (`appmanager/packaging/windows.iss`), domyślnie dla bieżącego
   użytkownika (`%LOCALAPPDATA%\Programs\VizRS AppManager`, bez administratora), „dla wszystkich” do wyboru; skrót w Menu
   Start i wpis w Programach i funkcjach; statyczny CRT. CI instaluje go, sprawdza skrót i wpis, odinstalowuje.
+  Od 26.12.1 `vizrs-appmanager.exe` ma zasoby z `appmanager/build.rs` (ikona pliku, manifest – Windows 10, DPI per
+  monitor, UTF-8 – i VERSIONINFO; plik `.res` składany bez crate'a, CI sprawdza opis pliku), a błąd otwarcia okna
+  (brak OpenGL 2.0+: maszyna wirtualna bez akceleracji 3D, pulpit zdalny, podstawowy sterownik ekranu) i panika
+  pokazują okno komunikatu – wcześniej program okienkowy bez konsoli kończył się bez śladu.
 
 - **Zakres instalacji (26.11.4):** przełącznik w pasku „Instalacja: dla wszystkich / tylko dla mnie” (zapamiętany w
   `appmanager.json`). Tylko dla mnie: Linux – AppImage do `~/Applications/<id>.AppImage` (wersja w

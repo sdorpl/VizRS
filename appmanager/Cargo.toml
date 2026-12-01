@@ -7,9 +7,10 @@
 #   eframe / egui (okno i interfejs, OpenGL przez glow, bez WebView), ureq z rustls (API i pobieranie z GitHuba),
 #   serde_json (odpowiedzi API), png (ikony aplikacji – ten sam crate co vizrs-render).
 # SHA-256 – własna implementacja (src/sha256.rs), bez crate'a.
+# Zasoby Windows (ikona pliku, manifest, VERSIONINFO) – build.rs składa plik .res sam, bez crate'a i rc.exe.
 [package]
 name = "vizrs-appmanager"
-version = "26.11.4"
+version = "26.12.1"
 license = "MIT"
 edition = "2021"
 description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"
