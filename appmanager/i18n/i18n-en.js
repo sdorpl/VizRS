@@ -85,7 +85,7 @@ VizRSI18n.add('en', {
   "Usuń z kolejki": "Remove from queue",
   "Uwaga": "Note",
   "VizRS AppManager – aktualizacje": "VizRS AppManager – updates",
-  "VizRS AppManager rysuje okno przez OpenGL 2.0 lub nowszy. Zainstaluj aktualny sterownik karty graficznej (w maszynie wirtualnej – z obsługą akceleracji 3D); pulpit zdalny i „Podstawowy sterownik ekranu” firmy Microsoft OpenGL 2.0 nie mają.": "VizRS AppManager draws its window with OpenGL 2.0 or newer. Install an up-to-date graphics driver (in a virtual machine – with 3D acceleration enabled); Remote Desktop and the Microsoft Basic Display Adapter do not provide OpenGL 2.0.",
+  "VizRS AppManager rysuje okno przez DirectX 12 (Windows) albo OpenGL 2.0 lub nowszy. Zainstaluj aktualny sterownik karty graficznej (w maszynie wirtualnej – z obsługą akceleracji 3D).": "VizRS AppManager draws its window with DirectX 12 (Windows) or OpenGL 2.0 or newer. Install an up-to-date graphics driver (in a virtual machine – with 3D acceleration enabled).",
   "VizRS Artist": "VizRS Artist",
   "VizRS CG Artist": "VizRS CG Artist",
   "VizRS CG Artist.app": "VizRS CG Artist.app",

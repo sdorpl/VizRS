@@ -70,10 +70,6 @@ fn main() {
             height: h as u32,
         });
     }
-    let options = eframe::NativeOptions {
-        viewport,
-        ..Default::default()
-    };
     // program okienkowy Windows nie ma konsoli – błąd startu i panika muszą być widoczne w oknie komunikatu
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -81,19 +77,41 @@ fn main() {
         // bez słownika (`lang` pod blokadą – panika w jej trakcie zakleszczyłaby hook); treść paniki i tak po angielsku
         error_box(&info.to_string());
     }));
-    if let Err(e) = eframe::run_native(
-        "VizRS AppManager",
-        options,
-        Box::new(|cc| Ok(Box::new(ui::Manager::new(cc)))),
-    ) {
-        eprintln!("vizrs-appmanager: {e}");
-        error_box(&format!(
-            "{}\n\n{}",
-            tf("Nie udało się otworzyć okna: {e}", &[("e", &e.to_string())]),
-            lang::t("VizRS AppManager rysuje okno przez OpenGL 2.0 lub nowszy. Zainstaluj aktualny sterownik karty graficznej (w maszynie wirtualnej – z obsługą akceleracji 3D); pulpit zdalny i „Podstawowy sterownik ekranu” firmy Microsoft OpenGL 2.0 nie mają.")
-        ));
-        std::process::exit(1);
+    // Windows: najpierw DirectX 12 (wgpu; bez sterownika karty – programowy WARP), przy błędzie OpenGL;
+    // reszta systemów – OpenGL. eframe używa tej samej pętli zdarzeń przy ponownym `run_native`.
+    #[cfg(windows)]
+    let renderers = [eframe::Renderer::Wgpu, eframe::Renderer::Glow];
+    #[cfg(not(windows))]
+    let renderers = [eframe::Renderer::Glow];
+    let mut errors = Vec::new();
+    for renderer in renderers {
+        let options = eframe::NativeOptions {
+            viewport: viewport.clone(),
+            renderer,
+            ..Default::default()
+        };
+        match eframe::run_native(
+            "VizRS AppManager",
+            options,
+            Box::new(move |cc| {
+                // ślad dla testu dymnego (packaging/windows.ps1) i diagnostyki – który renderer otworzył okno
+                eprintln!("vizrs-appmanager: okno – {renderer}");
+                Ok(Box::new(ui::Manager::new(cc)))
+            }),
+        ) {
+            Ok(()) => return,
+            Err(e) => {
+                eprintln!("vizrs-appmanager ({renderer}): {e}");
+                errors.push(format!("{renderer}: {e}"));
+            }
+        }
     }
+    error_box(&format!(
+        "{}\n\n{}",
+        tf("Nie udało się otworzyć okna: {e}", &[("e", &errors.join("\n"))]),
+        lang::t("VizRS AppManager rysuje okno przez DirectX 12 (Windows) albo OpenGL 2.0 lub nowszy. Zainstaluj aktualny sterownik karty graficznej (w maszynie wirtualnej – z obsługą akceleracji 3D).")
+    ));
+    std::process::exit(1);
 }
 
 /// Okno komunikatu o błędzie (Windows); gdzie indziej wystarcza stderr.

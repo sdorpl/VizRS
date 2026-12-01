@@ -20,7 +20,7 @@ nie kod.
 | A4 | Pierwsza wersja: **katalog, instalacja, uruchom** | aktualizacje, zasobnik, samoaktualizacja, zgodność – kolejne etapy |
 | A5 | Kod w centrum (`appmanager/`), mimo że centrum dotąd nie miało kodu | własny workspace, CI tylko dla tego katalogu |
 
-Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, accesskit, X11, Wayland), `ureq` z rustls,
+Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, accesskit, X11, Wayland; Windows – także wgpu z DirectX 12 od 26.12.2), `ureq` z rustls,
 `serde_json`, `png`; SHA-256 – własny kod. Nowa zależność = decyzja użytkownika.
 
 ## 2. Analiza: czy cały pakiet na egui (2026-11-29, skrót)
@@ -66,6 +66,9 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   monitor, UTF-8 – i VERSIONINFO; plik `.res` składany bez crate'a, CI sprawdza opis pliku), a błąd otwarcia okna
   (brak OpenGL 2.0+: maszyna wirtualna bez akceleracji 3D, pulpit zdalny, podstawowy sterownik ekranu) i panika
   pokazują okno komunikatu – wcześniej program okienkowy bez konsoli kończył się bez śladu.
+  Od 26.12.2 okno na Windows rysuje DirectX 12 (`wgpu` tylko z backendem `dx12`, decyzja użytkownika 2026-12-01): bez
+  sterownika z OpenGL 2.0+ (QEMU, pulpit zdalny) działa programowy WARP; przy błędzie DirectX – OpenGL. CI uruchamia
+  okno na runnerze bez karty graficznej i wymaga startu przez wgpu.
 
 - **Zakres instalacji (26.11.4):** przełącznik w pasku „Instalacja: dla wszystkich / tylko dla mnie” (zapamiętany w
   `appmanager.json`). Tylko dla mnie: Linux – AppImage do `~/Applications/<id>.AppImage` (wersja w

@@ -12,6 +12,14 @@ if ($t -match '(?i)vcruntime\d+\.dll|msvcp\d+\.dll') { throw "$exe wymaga $($Mat
 $vi = (Get-Item $exe).VersionInfo
 if ($vi.FileDescription -ne 'VizRS AppManager') { throw "$exe bez zasobów (VERSIONINFO: '$($vi.FileDescription)') – build.rs" }
 "zasoby: $($vi.FileDescription) $($vi.FileVersion)"
+# okno startuje przez DirectX 12 (runner bez karty graficznej – programowy WARP, jak maszyna wirtualna)
+$p = Start-Process -PassThru $exe -RedirectStandardError am-stderr.txt
+Start-Sleep 10
+$err = Get-Content -Raw am-stderr.txt -ErrorAction SilentlyContinue
+if ($p.HasExited) { throw "okno: program zakończył się (kod $($p.ExitCode)): $err" }
+Stop-Process -Id $p.Id -Force
+"stderr: $err"
+if ($err -notmatch 'okno – wgpu') { throw "okno nie wystartowało przez DirectX 12 (wgpu): $err" }
 iscc "/DAppVersion=$Version" appmanager/packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw "iscc: kod $LASTEXITCODE" }
 $setup = Get-Item "dist/VizRS-AppManager-$Version-windows-x86_64-setup.exe"

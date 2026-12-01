@@ -6,11 +6,13 @@
 # dla AppManagera, okna aplikacji zostają na Tauri):
 #   eframe / egui (okno i interfejs, OpenGL przez glow, bez WebView), ureq z rustls (API i pobieranie z GitHuba),
 #   serde_json (odpowiedzi API), png (ikony aplikacji – ten sam crate co vizrs-render).
+# Windows: dodatkowo renderer wgpu tylko z DirectX 12 (decyzja użytkownika 2026-12-01) – okno działa bez sterownika
+#   z OpenGL 2.0+ (QEMU, pulpit zdalny, podstawowy sterownik ekranu) dzięki programowemu WARP; OpenGL zostaje zapasem.
 # SHA-256 – własna implementacja (src/sha256.rs), bez crate'a.
 # Zasoby Windows (ikona pliku, manifest, VERSIONINFO) – build.rs składa plik .res sam, bez crate'a i rc.exe.
 [package]
 name = "vizrs-appmanager"
-version = "26.12.1"
+version = "26.12.2"
 license = "MIT"
 edition = "2021"
 description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"
@@ -25,6 +27,11 @@ egui = "0.37"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde_json = "1"
 png = "0.18"
+
+# Windows: DirectX 12 (wgpu) obok OpenGL – bez Vulkana i GL w wgpu
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["wgpu_no_default_features"] }
+wgpu = { version = "30", default-features = false, features = ["dx12", "std", "wgsl", "parking_lot"] }
 
 [profile.release]
 strip = true
