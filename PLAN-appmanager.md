@@ -73,7 +73,25 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   wskazujące AppImage (AppImageLauncher, Gear Lever: `Exec=env DESKTOPINTEGRATION=1 …`, także dawne nazwy „VizRS Live”,
   „VizRS Artist”) i pliki w `~/Applications`, `~/AppImages`, `~/.local/bin`, `/opt`, katalogu pobranych i pulpicie (nazwa
   z wydania albo nadana przez menedżer, np. `vizrs_cg_artist.appimage`). Pierwszeństwo: wpis w menu, katalogi programów,
-  pobrane. Wersja z nazwy pliku (bez wersji w nazwie – „?”); karta proponuje „Zainstaluj kopię” zarządzaną przez AppManagera.
+  pobrane. Wersja z nazwy pliku (bez wersji w nazwie – „?”).
+- **Aktualizacja AppImage jednym mechanizmem z menedżerami AppImage (po 26.11.4):** AppImage pakietu mają w sekcji
+  `.upd_info` informację `gh-releases-zsync|…` i `.zsync` w wydaniu – aktualizuje je Gear Lever albo AppImageUpdate
+  (styk: [STYKI.md](STYKI.md) §10; skrypt `packaging/appimage-update-info.sh` – kopia z CG System, też dla AppImage
+  AppManagera). AppManager czyta tę samą sekcję (`src/appimage.rs`): AppImage spoza siebie rozpoznaje także po repozytorium
+  z `.upd_info` (dowolna nazwa pliku), wersję bez wersji w nazwie – po sumie SHA-256 wobec `SHA256SUMS.txt` najnowszego
+  wydania (inna suma = „Aktualizuj do …”), i **aktualizuje go na miejscu** – podmiana tego samego pliku, wpis w menu
+  menedżera zostaje, bez drugiej kopii (wcześniej: „Zainstaluj kopię” obok). Wybór innego formatu (`.deb` / `.rpm`)
+  ostrzega o drugiej kopii.
+- **Opis i dokumentacja na karcie:** pod nazwą aplikacji krótki opis (wyciąg z README §2, pole `about` w
+  `src/catalog.rs`, przekład w słowniku) i odnośniki „dokumentacja ↗” i „wydania ↗”. Dokumentacja w języku interfejsu
+  (pole `docs`): Trio – `docs/INSTRUKCJA-poczatkujacy.md` / `GUIDE-beginner.en.md` CG System, Artist –
+  `docs/DOKUMENTACJA.md` / `README.en.md`, okno panelu – `docs/INSTRUKCJA.md` / `GUIDE.en.md` CG Playout; brak w danym
+  języku – angielska. Zmiana funkcji aplikacji w README §2 albo przeniesienie instrukcji = zmiana tu.
+- **Języki interfejsu** ([PLAN-i18n.md](PLAN-i18n.md) I6): teksty przez `lang::t/tf` (kopia `lang.rs` z CG System,
+  `tools/sync-cg.sh`), słownik `i18n/i18n-<kod>.js`; lista „🌐 Auto · …” w pasku zapisuje wspólny plik `lang` pakietu,
+  więc okna Trio, Artist i panelu uruchomione później mówią tym samym językiem. Bramka `tools/i18n-check.sh` (wyciąg
+  bierze `t/tf("…")` z `src/` i wszystkie napisy `src/catalog.rs`; pojedyncze słowo z małej litery i wzorzec bez innego
+  tekstu niż `{…}` i nawiasy wyciąg pomija – takich kluczy unikaj).
 - **Sumy z nazwami ze spacjami (26.11.4):** `SHA256SUMS.txt` CG Artist do 26.11.14 ma nazwy z bundlera Tauri ze spacjami,
   a pliki w wydaniu – z kropkami (GitHub zamienia spacje); AppManager dopasowuje obie postaci. W CG Artist workflow wydania
   nadaje nazwy z kropkami przed liczeniem sum.

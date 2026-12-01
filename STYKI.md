@@ -224,7 +224,7 @@ Wspólny wybór języka stron i okien pakietu ([PLAN-i18n.md](PLAN-i18n.md)). Od
 | Element | Dostawca | Klienci | Opis u dostawcy |
 |---|---|---|---|
 | **`?lang=<kod>` w adresie strony** (`auto` – wybór automatyczny) | każda aplikacja dla swoich stron (Trio i strony `vizrs`, panel `vizrs-live`, strona Artist) | odnośniki między aplikacjami (`VizRSI18n.url()`), okna natywne pakietu | [VizRS-CG-System: docs/DOKUMENTACJA.md §9.10](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#910-język-interfejsu) |
-| **Plik `lang`** w katalogu konfiguracji pakietu (`~/.config/vizrs`, `%APPDATA%\VizRS`, `~/Library/Application Support/VizRS`, `VIZRS_CONFIG`) | okna pakietu (`lang.rs`, zapis przy wyborze w menu) | okna Trio, VizRS CG Artist, okno panelu VizRS CG Playout | [VizRS-CG-System: source/shell/src/lang.rs](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/shell/src/lang.rs) |
+| **Plik `lang`** w katalogu konfiguracji pakietu (`~/.config/vizrs`, `%APPDATA%\VizRS`, `~/Library/Application Support/VizRS`, `VIZRS_CONFIG`) | okna pakietu (`lang.rs`, zapis przy wyborze w menu) i VizRS AppManager (ta sama kopia `lang.rs`, lista języków w pasku; od wersji po 26.11.4) | okna Trio, VizRS CG Artist, okno panelu VizRS CG Playout, VizRS AppManager | [VizRS-CG-System: source/shell/src/lang.rs](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/shell/src/lang.rs) |
 | **`VIZRS_LANG`** (kod albo `auto`) | środowisko uruchomienia (np. launcher) | okna pakietu | jak wyżej |
 
 ### Szczegóły techniczne elementów styku
@@ -232,6 +232,32 @@ Wspólny wybór języka stron i okien pakietu ([PLAN-i18n.md](PLAN-i18n.md)). Od
 - **Kolejność na stronie:** `?lang=` (zapamiętany w `localStorage` `vizrs.lang` przeglądarki), zapamiętany wybór, języki przeglądarki; brak dopasowania – angielski, brak informacji – polski.
 - **Plik `lang`:** jeden wiersz z kodem (`pl`, `en`, …) albo `auto`; zapis atomowy; nieznany kod = wybór automatyczny. Jeden plik dla wszystkich okien pakietu na komputerze.
 - **Nowy język:** kod pojawia się w styku dopiero, gdy aplikacja ma słownik `i18n-<kod>.js`; aplikacja bez tego słownika pomija kod (język automatyczny).
+
+## 10. Aktualizacja AppImage
+
+Jeden mechanizm aktualizacji AppImage pakietu – ten sam dla menedżerów AppImage (Gear Lever, AppImageUpdate)
+i VizRS AppManagera ([PLAN-appmanager.md](PLAN-appmanager.md) §3). Od wydań po VizRS CG System 26.11.19, VizRS CG
+Artist 26.11.16, VizRS CG Playout 26.11.44 i VizRS AppManager 26.11.4; starszy AppImage ma pustą sekcję – menedżer
+go nie aktualizuje sam, a AppManager rozpoznaje go po nazwie i porównuje sumę.
+
+| Element | Dostawca | Klienci | Opis u dostawcy |
+|---|---|---|---|
+| **Sekcja `.upd_info`** AppImage: `gh-releases-zsync\|sdorpl\|<repo>\|latest\|<wzór>.AppImage.zsync` | workflow wydania każdej aplikacji z AppImage (okno Trio, CG Artist, okno panelu CG Playout, AppManager) | Gear Lever, AppImageUpdate, VizRS AppManager (`src/appimage.rs`) | [VizRS-CG-System: deploy/appimage/update-info.sh](https://github.com/sdorpl/VizRS-CG-System/blob/main/deploy/appimage/update-info.sh) |
+| **`<AppImage>.zsync`** w wydaniu, obok AppImage | jak wyżej | Gear Lever, AppImageUpdate (nowa wersja = inna suma SHA-1 w nagłówku) | jak wyżej |
+
+### Szczegóły techniczne elementów styku
+- **Napisy** (repo i wzór nazwy z katalogu AppManagera, test `update_info_matches_release_workflows`):
+  Trio – `VizRS-CG-System`, `VizRS-Trio-*-x86_64.AppImage.zsync`; Artist – `VizRS-CG-Artist`,
+  `VizRS.CG.Artist_*_amd64.AppImage.zsync`; okno panelu – `VizRS-CG-Playout`, `VizRS-CG-Playout-*-x86_64.AppImage.zsync`;
+  AppManager – `VizRS`, `VizRS-AppManager-*-x86_64.AppImage.zsync`. Zmiana nazwy AppImage w wydaniu = zmiana napisu
+  w workflow i w `appmanager/src/catalog.rs` w tym samym cyklu.
+- **Kolejność w wydaniu:** ostateczna nazwa pliku → `update-info.sh` (wpis do sekcji, sprawdzenie przez `readelf`, `zsyncmake`)
+  → `SHA256SUMS.txt` (suma obejmuje wpisaną informację, `.zsync` też ma sumę). Skrypt – źródło w CG System, kopie przez
+  `tools/sync-cg.sh` (Artist, AppManager) i `panel/scripts/sync-ui.sh` (CG Playout).
+- **AppManager:** AppImage spoza siebie (Gear Lever `~/AppImages`, AppImageLauncher, pobrany ręcznie) rozpoznaje po nazwie
+  albo po repozytorium z `.upd_info`; wersję – z nazwy albo po sumie SHA-256 pliku wobec `SHA256SUMS.txt` najnowszego
+  wydania (inna suma bez wersji = jest aktualizacja). Aktualizacja podmienia ten plik na miejscu (atomowo; katalog bez
+  prawa zapisu – `pkexec install`), więc wpis w menu menedżera zostaje ważny i nie powstaje druga kopia.
 
 ---
 

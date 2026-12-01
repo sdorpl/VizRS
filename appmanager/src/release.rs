@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::lang::{t, tf};
 use crate::sha256::{hex, Sha256};
 use crate::version::Version;
 
@@ -44,15 +45,15 @@ fn safe_name(n: &str) -> bool {
 
 /// Odpowiedź `GET /repos/{repo}/releases/latest`.
 pub fn parse_release(json: &str, repo: &str) -> Result<Release, String> {
-    let v: Value = serde_json::from_str(json).map_err(|e| format!("odpowiedź GitHuba: {e}"))?;
+    let v: Value = serde_json::from_str(json).map_err(|e| tf("odpowiedź GitHuba: {e}", &[("e", &e.to_string())]))?;
     if v["draft"].as_bool() == Some(true) {
-        return Err("wydanie jest szkicem".into());
+        return Err(t("wydanie jest szkicem"));
     }
-    let tag = v["tag_name"].as_str().ok_or("wydanie bez znacznika")?;
+    let tag = v["tag_name"].as_str().ok_or_else(|| t("wydanie bez znacznika"))?;
     let version = Version::parse(tag).ok_or_else(|| {
-        format!(
-            "nieznany znacznik wydania: {}",
-            tag.chars().take(40).collect::<String>()
+        tf(
+            "nieznany znacznik wydania: {tag}",
+            &[("tag", &tag.chars().take(40).collect::<String>())],
         )
     })?;
     let date = v["published_at"]
@@ -143,7 +144,7 @@ pub fn latest(repo: &str) -> Result<Release, String> {
 pub fn sums(rel: &Release) -> Result<Vec<(String, String)>, String> {
     let a = rel
         .asset("SHA256SUMS.txt")
-        .ok_or("wydanie bez SHA256SUMS.txt – paczki nie da się sprawdzić")?;
+        .ok_or_else(|| t("wydanie bez SHA256SUMS.txt – paczki nie da się sprawdzić"))?;
     Ok(parse_sums(&get_text(&a.url, MAX_SUMS)?))
 }
 
@@ -155,7 +156,10 @@ pub fn download(
     progress: &dyn Fn(u64, u64),
 ) -> Result<(), String> {
     if asset.size == 0 || asset.size > MAX_PACKAGE {
-        return Err(format!("nieoczekiwany rozmiar paczki: {} B", asset.size));
+        return Err(tf(
+            "nieoczekiwany rozmiar paczki: {n} B",
+            &[("n", &asset.size.to_string())],
+        ));
     }
     let res = (|| {
         let r = agent(Duration::from_secs(60 * 60))
@@ -168,13 +172,15 @@ pub fn download(
         let mut buf = vec![0u8; 256 * 1024];
         let mut got = 0u64;
         loop {
-            let n = body.read(&mut buf).map_err(|e| format!("pobieranie: {e}"))?;
+            let n = body
+                .read(&mut buf)
+                .map_err(|e| tf("pobieranie: {e}", &[("e", &e.to_string())]))?;
             if n == 0 {
                 break;
             }
             got += n as u64;
             if got > asset.size {
-                return Err("paczka większa niż w opisie wydania".into());
+                return Err(t("paczka większa niż w opisie wydania"));
             }
             sha.update(&buf[..n]);
             std::io::Write::write_all(&mut f, &buf[..n]).map_err(|e| format!("{}: {e}", dst.display()))?;
@@ -182,14 +188,16 @@ pub fn download(
         }
         f.sync_all().map_err(|e| format!("{}: {e}", dst.display()))?;
         if got != asset.size {
-            return Err(format!("pobrano {got} z {} B", asset.size));
+            return Err(tf(
+                "pobrano {got} z {all} B",
+                &[("got", &got.to_string()), ("all", &asset.size.to_string())],
+            ));
         }
         let have = hex(&sha.finish());
         if have != want_sha {
-            return Err(format!(
-                "suma SHA-256 się nie zgadza (jest {}…, ma być {}…) – paczka odrzucona",
-                &have[..12],
-                &want_sha[..12]
+            return Err(tf(
+                "suma SHA-256 się nie zgadza (jest {have}…, ma być {want}…) – paczka odrzucona",
+                &[("have", &have[..12]), ("want", &want_sha[..12])],
             ));
         }
         Ok(())

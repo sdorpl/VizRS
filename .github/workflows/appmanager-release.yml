@@ -58,10 +58,13 @@ jobs:
           workspaces: appmanager
       - name: Biblioteki (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev rpm
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev rpm zsync
       - run: cargo build --release --locked
       - name: Paczki Linux (.deb, .rpm, AppImage, .tar.gz), .rpm w Fedorze, AppImage --version
         if: runner.os == 'Linux'
+        env:
+          # AppImage z informacją o aktualizacji i .zsync (Gear Lever, AppImageUpdate) – wymagane
+          VIZRS_ZSYNC: "1"
         run: |
           packaging/linux.sh target/release/vizrs-appmanager "$V" ../dist
           dpkg-deb -f ../dist/*.deb Package Version

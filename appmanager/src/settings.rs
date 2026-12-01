@@ -89,7 +89,7 @@ impl Settings {
     }
 
     pub fn save(&self) -> Result<(), String> {
-        let d = dir().ok_or("brak katalogu konfiguracji użytkownika")?;
+        let d = dir().ok_or_else(|| crate::lang::t("brak katalogu konfiguracji użytkownika"))?;
         std::fs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
         let p = d.join("appmanager.json");
         let tmp = d.join("appmanager.json.tmp");

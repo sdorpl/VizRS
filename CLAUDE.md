@@ -49,7 +49,7 @@ Zasady kodu aplikacji (blok B) są w `CLAUDE.md` każdej aplikacji i w skrócie 
 - **Fakty z kodu:** wersje, porty, nazwy plików i stany planów sprawdzaj w repozytoriach aplikacji i w `gh release` przed wpisaniem; `ZGODNOSC.md` – wiersz po każdym wydaniu, data „Stan na” = data ostatniego wydania.
 - **Zasady pakietu zmieniają się w VizRS CG System** (bloki `pakiet:*`, `tools/sync-zasady.sh`); tutaj – kopia przez `tools/sync-zasady.sh` i opis w `ZASADY.md`. `tools/check-docs.sh` tu nie dotyczy (repo bez wersji i CHANGELOG); przekład `README.en.md` pilnuje `tools/check-en.sh`.
 - **CI tylko dla `appmanager/`** (`.github/workflows/appmanager.yml`: fmt, clippy, testy, budowa na trzech systemach; wydanie – znacznik `appmanager-v<wersja>` = `version` w `appmanager/Cargo.toml`, `appmanager-release.yml` z bramką CI, potem wiersz w `ZGODNOSC.md`); poza nim przed commitem `tools/sync-zasady.sh --check` i `tools/check-en.sh` lokalnie.
-- **AppManager:** osobny workspace z `Cargo.lock`, zależności tylko z nagłówka `appmanager/Cargo.toml` (nowa – decyzja użytkownika); barwy w `src/theme.rs` to kopia tokenów `vizrs-ui.css` z CG System – zmiana tam = zmiana tu; nazwy paczek w `src/catalog.rs` – zmiana nazwy paczki w wydaniu aplikacji = zmiana tu w tym samym cyklu. Bramka: `cd appmanager && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`. Nie commituj `raporty-agy/` (surowe raporty Gemini) ani `graphify-out/`.
+- **AppManager:** osobny workspace z `Cargo.lock`, zależności tylko z nagłówka `appmanager/Cargo.toml` (nowa – decyzja użytkownika); barwy w `src/theme.rs` to kopia tokenów `vizrs-ui.css` z CG System – zmiana tam = zmiana tu; nazwy paczek w `src/catalog.rs` – zmiana nazwy paczki w wydaniu aplikacji = zmiana tu w tym samym cyklu. Wielojęzyczny jak okna pakietu: tekst UI po polsku w `lang::t/tf("…")` + przekład w `appmanager/i18n/i18n-<język>.js` w tym samym commicie; `src/lang.rs` i `tools/i18n-extract.mjs` to kopie z CG System (`appmanager/tools/sync-cg.sh`, nie edytuj). Bramka: `cd appmanager && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && tools/sync-cg.sh --check && sh tools/i18n-check.sh`. Nie commituj `raporty-agy/` (surowe raporty Gemini) ani `graphify-out/`.
 
 ## Współpraca z Gemini
 
@@ -67,7 +67,7 @@ Szczegóły: [docs/AGENCI.md](docs/AGENCI.md) (wspólny dla pakietu). W skrócie
 
 - **Kod (tylko Claude):** `CLAUDE.md`, `AGENTS.md`, `tools/`, `refaktor-narzedzia/`, `docs/ZASADY_CG_SYSTEM`, `.gitignore`, `appmanager/**`, `.github/`.
 - **Dokumentacja (Gemini – tylko pliki wskazane w zleceniu):** `README.md`, `README.en.md`, `STYKI.md`, `ZGODNOSC.md`, `ZASADY.md`, `PLAN-*.md`.
-- **Bramka:** `tools/sync-zasady.sh --check`, `tools/check-en.sh`; `appmanager/` – `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+- **Bramka:** `tools/sync-zasady.sh --check`, `tools/check-en.sh`; `appmanager/` – `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `tools/sync-cg.sh --check`, `sh tools/i18n-check.sh`.
 
 <!-- tylko-claude -->
 ## Commity

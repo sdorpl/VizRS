@@ -5,7 +5,13 @@
 //! Plan i decyzje: PLAN-appmanager.md w sdorpl/VizRS.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod appimage;
 mod catalog;
+// kopia z VizRS CG System (tools/sync-cg.sh) – bez rustfmt (formatowanie źródła); AppManager nie używa części funkcji
+// (strony w oknie, wzorce `tr`)
+#[allow(dead_code)]
+#[rustfmt::skip]
+mod lang;
 mod platform;
 mod release;
 mod settings;
@@ -48,6 +54,8 @@ fn main() {
         }
         None => {}
     }
+    // słowniki okna: polski jest językiem źródłowym (tekst w kodzie), reszta – i18n/i18n-<kod>.js
+    lang::init(&[("en", include_str!("../i18n/i18n-en.js"))]);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("VizRS AppManager")
         .with_app_id("vizrs-appmanager")
@@ -83,5 +91,20 @@ mod tests {
             assert_eq!(px.len(), w * h * 4);
         }
         assert!(crate::decode_png(include_bytes!("../assets/icons/appmanager.png")).is_some());
+    }
+
+    /// Słownik angielski: ścisły JSON (jak czyta go `lang.rs`), przekład opisu każdej aplikacji.
+    #[test]
+    fn english_dictionary() {
+        let js = include_str!("../i18n/i18n-en.js");
+        let map: std::collections::HashMap<String, String> =
+            serde_json::from_str(&js[js.find('{').unwrap()..=js.rfind('}').unwrap()]).expect("i18n-en.js");
+        for a in crate::catalog::APPS {
+            assert!(
+                map.get(a.about).is_some_and(|v| v != a.about),
+                "{}: brak przekładu opisu",
+                a.id
+            );
+        }
     }
 }

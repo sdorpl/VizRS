@@ -27,6 +27,23 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Wersja CG System dla wspólnych plików (lang.rs, i18n-extract.mjs, appimage-update-info.sh)
+        id: cg
+        run: echo "ref=$(cat CG_SYSTEM)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: sdorpl/VizRS-CG-System
+          ref: ${{ steps.cg.outputs.ref }}
+          path: cg
+          sparse-checkout: |
+            source/shell/src/lang.rs
+            source/tools/i18n-extract.mjs
+            deploy/appimage/update-info.sh
+          sparse-checkout-cone-mode: false
+      - name: Wspólne pliki zgodne z CG System
+        run: tools/sync-cg.sh --check ../cg
+      - name: Słowniki języków interfejsu
+        run: sh tools/i18n-check.sh
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

@@ -2,6 +2,8 @@
 # Paczki Linux VizRS AppManagera z gotowej binarki: vizrs-appmanager_<wersja>_amd64.deb, vizrs-appmanager-<wersja>-1.x86_64.rpm
 # (gdy jest rpmbuild), VizRS-AppManager-<wersja>-x86_64.AppImage i archiwum VizRS-AppManager-<wersja>-linux-x86_64.tar.gz.
 # Program w /usr/bin, wpis w menu, ikona. appimagetool: $APPIMAGETOOL albo pobierany (jak deploy/appimage/build.sh CG System).
+# AppImage z informacją o aktualizacji i .zsync (appimage-update-info.sh – kopia z CG System) – gdy jest zsyncmake
+# (w CI wymagany: VIZRS_ZSYNC=1).
 # Użycie: packaging/linux.sh ŚCIEŻKA/vizrs-appmanager WERSJA [katalog-wyjściowy]
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -100,6 +102,13 @@ sed 's#^Exec=.*#Exec=AppRun#' "$R/usr/share/applications/vizrs-appmanager.deskto
 ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$D" "$OUT/VizRS-AppManager-$VER-x86_64.AppImage" >/dev/null 2>&1 ||
   ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$D" "$OUT/VizRS-AppManager-$VER-x86_64.AppImage"
 chmod 755 "$OUT/VizRS-AppManager-$VER-x86_64.AppImage"
+# aktualizacja przez Gear Lever / AppImageUpdate – ta sama informacja co w AppImage aplikacji pakietu
+if [ -n "$VIZRS_ZSYNC" ] || command -v zsyncmake >/dev/null; then
+  "$HERE/appimage-update-info.sh" "$OUT/VizRS-AppManager-$VER-x86_64.AppImage" \
+    'gh-releases-zsync|sdorpl|VizRS|latest|VizRS-AppManager-*-x86_64.AppImage.zsync'
+else
+  echo "linux.sh: bez zsyncmake – AppImage bez informacji o aktualizacji" >&2
+fi
 
 # archiwum
 A="$TMP/VizRS-AppManager-$VER-linux-x86_64"

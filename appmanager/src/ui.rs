@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Sense, Stroke, TextureHandle, Vec2};
 
 use crate::catalog::{App, Kind, Scope, APPS};
+use crate::lang::{self, t, tf};
 use crate::platform::{Os, Platform};
 use crate::release::{self, Release};
 use crate::settings::Settings;
@@ -35,7 +36,8 @@ const WAIT_POLL: Duration = Duration::from_secs(3);
 enum Msg {
     Detected(usize, Option<Installed>),
     Latest(usize, Result<Release, String>),
-    Progress(usize, f32, String),
+    /// postęp 0..1 (ujemny – bez znanego postępu), opis kroku, czeka na zamknięcie aplikacji („Anuluj”)
+    Progress(usize, f32, String, bool),
     Done(usize, Result<String, String>),
 }
 
@@ -44,8 +46,8 @@ struct Card {
     installed: Option<Installed>,
     detected: bool,
     latest: Option<Result<Release, String>>,
-    /// trwa instalacja: postęp 0..1 (ujemny – bez znanego postępu) i opis kroku
-    job: Option<(f32, String)>,
+    /// trwa instalacja: postęp 0..1 (ujemny – bez znanego postępu), opis kroku, czekanie na zamknięcie aplikacji
+    job: Option<(f32, String, bool)>,
     /// przerwanie czekania na zamknięcie aplikacji
     cancel: Option<Arc<AtomicBool>>,
     queued: bool,
@@ -125,7 +127,7 @@ impl Manager {
     fn set_scope(&mut self, s: Scope) {
         self.settings.scope = Some(s.key().to_string());
         if let Err(e) = self.settings.save() {
-            self.status = format!("Nie zapisano zakresu instalacji: {e}");
+            self.status = tf("Nie zapisano zakresu instalacji: {e}", &[("e", &e)]);
         }
     }
 
@@ -135,12 +137,12 @@ impl Manager {
 
     fn refresh(&mut self, ctx: &egui::Context) {
         let Some(p) = self.platform else {
-            self.status = "Ten system albo procesor nie jest obsługiwany przez paczki pakietu VizRS.".into();
+            self.status = t("Ten system albo procesor nie jest obsługiwany przez paczki pakietu VizRS.");
             return;
         };
         self.last_check = Instant::now();
         self.checking = true;
-        self.status = "Sprawdzam zainstalowane aplikacje i najnowsze wydania…".into();
+        self.status = t("Sprawdzam zainstalowane aplikacje i najnowsze wydania…");
         for (i, card) in self.cards.iter_mut().enumerate() {
             if card.job.is_some() {
                 continue;
@@ -150,10 +152,19 @@ impl Manager {
             let (tx, ctx) = (self.tx.clone(), ctx.clone());
             std::thread::spawn(move || {
                 let app = &APPS[i];
-                let _ = tx.send(Msg::Detected(i, system::detect(app, &p)));
+                let inst = system::detect(app, &p);
+                let _ = tx.send(Msg::Detected(i, inst.clone()));
                 ctx.request_repaint();
-                let _ = tx.send(Msg::Latest(i, release::latest(app.repo)));
+                let latest = release::latest(app.repo);
+                let _ = tx.send(Msg::Latest(i, latest.clone()));
                 ctx.request_repaint();
+                // AppImage spoza AppManagera (np. Gear Lever, często bez wersji w nazwie) – wersja po sumie pliku
+                if let (Some(inst), Ok(rel)) = (&inst, &latest) {
+                    if let Some(checked) = system::check_foreign(app, inst, rel) {
+                        let _ = tx.send(Msg::Detected(i, Some(checked)));
+                        ctx.request_repaint();
+                    }
+                }
             });
         }
     }
@@ -207,38 +218,50 @@ impl Manager {
             return;
         };
         let scope = self.scope();
+        // AppImage spoza AppManagera (Gear Lever, AppImageLauncher, pobrany ręcznie) – podmiana tego pliku na miejscu
+        let in_place = self.cards[i]
+            .installed
+            .as_ref()
+            .filter(|x| x.foreign && kind == Kind::AppImage)
+            .and_then(|x| x.path.clone());
         let cancel = Arc::new(AtomicBool::new(false));
         let card = &mut self.cards[i];
         card.queued = false;
         card.note = None;
         card.cancel = Some(cancel.clone());
-        card.job = Some((-1.0, "Przygotowanie…".into()));
+        card.job = Some((-1.0, t("Przygotowanie…"), false));
         let (tx, ctx) = (self.tx.clone(), ctx.clone());
         std::thread::spawn(move || {
             let app = &APPS[i];
             let step = |f: f32, s: String| {
-                let _ = tx.send(Msg::Progress(i, f, s));
+                let _ = tx.send(Msg::Progress(i, f, s, false));
                 ctx.request_repaint();
             };
             let res = (|| -> Result<String, String> {
                 let asset = rel
                     .asset(&name)
-                    .ok_or_else(|| format!("w wydaniu nie ma pliku {name}"))?;
+                    .ok_or_else(|| tf("w wydaniu nie ma pliku {name}", &[("name", &name)]))?;
                 // działającej aplikacji nie podmieniamy – czekamy, aż operator ją zamknie
                 while system::running(app, &p) {
                     if cancel.load(Ordering::Relaxed) {
-                        return Err("aktualizacja anulowana".into());
+                        return Err(t("aktualizacja anulowana"));
                     }
-                    step(
+                    let _ = tx.send(Msg::Progress(
+                        i,
                         -1.0,
-                        format!("{} działa – zaktualizuję zaraz po jej zamknięciu…", app.name),
-                    );
+                        tf(
+                            "{app} działa – zaktualizuję zaraz po jej zamknięciu…",
+                            &[("app", app.name)],
+                        ),
+                        true,
+                    ));
+                    ctx.request_repaint();
                     std::thread::sleep(WAIT_POLL);
                 }
-                step(-1.0, "Pobieram sumy kontrolne…".into());
+                step(-1.0, t("Pobieram sumy kontrolne…"));
                 let sums = release::sums(&rel)?;
                 let want = release::sum_for(&sums, &name)
-                    .ok_or_else(|| format!("{name} nie ma sumy w SHA256SUMS.txt"))?
+                    .ok_or_else(|| tf("{name} nie ma sumy w SHA256SUMS.txt", &[("name", &name)]))?
                     .to_string();
                 let work = system::cache_dir().join(app.id);
                 let _ = std::fs::remove_dir_all(&work);
@@ -248,27 +271,56 @@ impl Manager {
                 release::download(asset, &want, &file, &|got, all| {
                     step(
                         got as f32 / all as f32,
-                        format!("Pobieram {name} – {:.1} z {:.1} MB", mb(got), mb(all)),
+                        tf(
+                            "Pobieram {name} – {got} z {all} MB",
+                            &[
+                                ("name", &name),
+                                ("got", &format!("{:.1}", mb(got))),
+                                ("all", &format!("{:.1}", mb(all))),
+                            ],
+                        ),
                     );
                 })?;
+                if let Some(dst) = &in_place {
+                    step(-1.0, tf("Podmieniam {path}…", &[("path", &dst.display().to_string())]));
+                    let r = system::replace_appimage(dst, &file);
+                    let _ = std::fs::remove_dir_all(&work);
+                    r?;
+                    let _ = tx.send(Msg::Detected(
+                        i,
+                        system::detect(app, &p).map(|mut x| {
+                            // ten plik ma teraz sumę najnowszego wydania
+                            if x.path.as_ref() == Some(dst) {
+                                x.version = Some(rel.version.clone());
+                                x.outdated = false;
+                            }
+                            x
+                        }),
+                    ));
+                    return Ok(tf(
+                        "Zaktualizowano {app} {v} na miejscu",
+                        &[("app", app.name), ("v", rel.version.as_str())],
+                    ));
+                }
                 step(
                     -1.0,
-                    format!(
-                        "Instaluję ({}, {}){}",
-                        kind.label(),
-                        scope.label(),
+                    tf(
                         if scope == Scope::System && kind != Kind::Msi {
-                            " – system może zapytać o hasło administratora…"
+                            "Instaluję ({kind}, {scope}) – system może zapytać o hasło administratora…"
                         } else {
-                            "…"
-                        }
+                            "Instaluję ({kind}, {scope})…"
+                        },
+                        &[("kind", &kind.label()), ("scope", &scope.label())],
                     ),
                 );
                 let r = system::install(app, &p, kind, scope, &file, &rel.version, &work);
                 let _ = std::fs::remove_dir_all(&work);
                 r?;
                 let _ = tx.send(Msg::Detected(i, system::detect(app, &p)));
-                Ok(format!("Zainstalowano {} {}", app.name, rel.version.as_str()))
+                Ok(tf(
+                    "Zainstalowano {app} {v}",
+                    &[("app", app.name), ("v", rel.version.as_str())],
+                ))
             })();
             let _ = tx.send(Msg::Done(i, res));
             ctx.request_repaint();
@@ -289,7 +341,7 @@ impl Manager {
         };
         let app = &APPS[i];
         self.cards[i].note = Some(match system::launch(app, &p, &inst) {
-            Ok(()) => (true, format!("Uruchomiono {}", app.name)),
+            Ok(()) => (true, tf("Uruchomiono {app}", &[("app", app.name)])),
             Err(e) => (false, e),
         });
     }
@@ -300,7 +352,7 @@ impl Manager {
             .linux_kind
             .insert(APPS[i].id.to_string(), k.key().to_string());
         if let Err(e) = self.settings.save() {
-            self.status = format!("Nie zapisano wyboru paczki: {e}");
+            self.status = tf("Nie zapisano wyboru paczki: {e}", &[("e", &e)]);
         }
     }
 
@@ -312,7 +364,7 @@ impl Manager {
                     self.cards[i].detected = true;
                 }
                 Msg::Latest(i, r) => self.cards[i].latest = Some(r),
-                Msg::Progress(i, f, s) => self.cards[i].job = Some((f, s)),
+                Msg::Progress(i, f, s, wait) => self.cards[i].job = Some((f, s, wait)),
                 Msg::Done(i, r) => {
                     let c = &mut self.cards[i];
                     c.job = None;
@@ -335,11 +387,51 @@ impl Manager {
             self.checking = false;
             let upd = self.cards.iter().filter(|c| update_available(c)).count();
             self.status = match upd {
-                0 => "Brak aktualizacji.".into(),
-                1 => "Jest 1 aktualizacja.".into(),
-                n => format!("Aktualizacje: {n}."),
+                0 => t("Brak aktualizacji."),
+                1 => t("Jest 1 aktualizacja."),
+                n => tf("Dostępne aktualizacje: {n}.", &[("n", &n.to_string())]),
             };
             self.notify_new(ctx);
+        }
+    }
+
+    /// Wybór języka (jak lista `data-lang-select` stron pakietu): „🌐 Auto · <wykryty>” i języki w nich samych.
+    /// Zapis we wspólnym pliku `lang` katalogu konfiguracji pakietu – okna Trio, Artist i panelu uruchomione później
+    /// mówią tym samym językiem (STYKI.md §9).
+    fn lang_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let item = |c: &str| {
+            if c == "auto" {
+                format!("🌐 Auto · {}", lang::name(lang::detected()))
+            } else {
+                lang::name(c).to_string()
+            }
+        };
+        let cur = if lang::is_auto() { "auto" } else { lang::code() };
+        let mut pick = None;
+        egui::ComboBox::from_id_salt("jezyk")
+            .selected_text(RichText::new(item(cur)).size(13.0))
+            .show_ui(ui, |ui| {
+                for c in std::iter::once("auto").chain(lang::langs()) {
+                    if ui.selectable_label(c == cur, item(c)).clicked() && c != cur {
+                        pick = Some(c);
+                    }
+                }
+            })
+            .response
+            .on_hover_text("Język · Language");
+        let Some(c) = pick else { return };
+        if let Err(e) = lang::choose(c) {
+            self.status = tf("Nie zapisano wyboru języka: {e}", &[("e", &e)]);
+            return;
+        }
+        // teksty z wątków (stan instalacji, błędy) – w nowym języku po ponownym sprawdzeniu
+        for card in &mut self.cards {
+            card.note = None;
+        }
+        if !self.checking && !self.busy() {
+            self.refresh(ctx);
+        } else {
+            self.status.clear();
         }
     }
 
@@ -361,8 +453,8 @@ impl Manager {
             return;
         }
         system::notify(
-            "VizRS AppManager – aktualizacje",
-            &format!("Nowe wersje: {}", fresh.join(", ")),
+            &t("VizRS AppManager – aktualizacje"),
+            &tf("Nowe wersje: {list}", &[("list", &fresh.join(", "))]),
         );
         ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
             egui::UserAttentionType::Informational,
@@ -385,6 +477,8 @@ fn update_available(c: &Card) -> bool {
             }),
             Some(Ok(rel)),
         ) => rel.version > *have,
+        // AppImage spoza AppManagera bez wersji w nazwie, z inną sumą niż najnowsze wydanie
+        (Some(Installed { outdated: true, .. }), Some(Ok(_))) => true,
         _ => false,
     }
 }
@@ -464,17 +558,18 @@ impl eframe::App for Manager {
                     ui.label(RichText::new(" AppManager").size(18.0).color(theme::TEXT2));
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        self.lang_ui(ui, ctx);
                         if ui
-                            .add_enabled(!self.checking, secondary("Odśwież"))
-                            .on_hover_text("Sprawdź ponownie wersje (F5); samo co 6 godzin")
+                            .add_enabled(!self.checking, secondary(&t("Odśwież")))
+                            .on_hover_text(t("Sprawdź ponownie wersje (F5); samo co 6 godzin"))
                             .clicked()
                         {
                             self.refresh(ctx);
                         }
                         if !updates.is_empty()
                             && ui
-                                .add(primary(&format!("Aktualizuj wszystko ({})", updates.len())))
-                                .on_hover_text("Po kolei; działające aplikacje – zaraz po ich zamknięciu")
+                                .add(primary(&tf("Aktualizuj wszystko · {n}", &[("n", &updates.len().to_string())])))
+                                .on_hover_text(t("Po kolei; działające aplikacje – zaraz po ich zamknięciu"))
                                 .clicked()
                         {
                             self.update_all(ctx);
@@ -483,7 +578,7 @@ impl eframe::App for Manager {
                         let mut pick = None;
                         ui.add_enabled_ui(!self.busy(), |ui| {
                             egui::ComboBox::from_id_salt("zakres")
-                                .selected_text(RichText::new(format!("Instalacja: {}", cur.label())).size(13.0))
+                                .selected_text(RichText::new(tf("Instaluj {scope}", &[("scope", &cur.label())])).size(13.0))
                                 .show_ui(ui, |ui| {
                                     for s in [Scope::System, Scope::User] {
                                         if ui.selectable_label(s == cur, s.label()).clicked() && s != cur {
@@ -492,10 +587,9 @@ impl eframe::App for Manager {
                                     }
                                 })
                                 .response
-                                .on_hover_text(
-                                    "Dla wszystkich – systemowo (hasło administratora / UAC); \
-                                     tylko dla mnie – w katalogu domowym, bez uprawnień administratora",
-                                );
+                                .on_hover_text(t(
+                                    "Dla wszystkich – systemowo (hasło administratora / UAC); tylko dla mnie – w katalogu domowym, bez uprawnień administratora",
+                                ));
                         });
                         if let Some(s) = pick {
                             self.set_scope(s);
@@ -503,7 +597,7 @@ impl eframe::App for Manager {
                         let label = self
                             .platform
                             .map(|p| p.label())
-                            .unwrap_or_else(|| "system nieobsługiwany".into());
+                            .unwrap_or_else(|| t("system nieobsługiwany"));
                         pill(ui, &label, theme::BLUE_T, theme::INFO_BG);
                     });
                 });
@@ -526,7 +620,7 @@ impl eframe::App for Manager {
                         .show(ui, |ui| {
                             ui.label(RichText::new("F5").monospace().size(11.0).color(theme::TEXT2));
                         });
-                    ui.label(RichText::new("Odśwież").size(12.0).color(theme::DIM));
+                    ui.label(RichText::new(t("Odśwież")).size(12.0).color(theme::DIM));
                     ui.separator();
                     ui.label(RichText::new(&self.status).size(12.0).color(theme::TEXT2));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -538,9 +632,12 @@ impl eframe::App for Manager {
                         let mins = (CHECK_EVERY.saturating_sub(self.last_check.elapsed()).as_secs() / 60) as u32;
                         if !self.checking {
                             ui.label(
-                                RichText::new(format!("następne sprawdzenie za {} h {} min", mins / 60, mins % 60))
-                                    .size(12.0)
-                                    .color(theme::DIM),
+                                RichText::new(tf(
+                                    "następne sprawdzenie za {h} h {m} min",
+                                    &[("h", &(mins / 60).to_string()), ("m", &(mins % 60).to_string())],
+                                ))
+                                .size(12.0)
+                                .color(theme::DIM),
                             );
                         }
                     });
@@ -552,10 +649,10 @@ impl eframe::App for Manager {
             .show(root, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        section_title(ui, "Aplikacje pakietu");
+                        section_title(ui, &t("Aplikacje pakietu"));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(
-                                RichText::new("paczki z wydań GitHub · sprawdzane sumą SHA-256")
+                                RichText::new(t("paczki z wydań GitHub · sprawdzane sumą SHA-256"))
                                     .size(12.0)
                                     .color(theme::DIM),
                             );
@@ -585,6 +682,7 @@ impl eframe::App for Manager {
                             Action::Install => self.install(ctx, i),
                             Action::Open => self.open(i),
                             Action::Releases => system::open_url(&APPS[i].releases_url()),
+                            Action::Docs => system::open_url(&APPS[i].docs_url()),
                             Action::Choose(k) => self.choose(i, k),
                             Action::Cancel => {
                                 if let Some(c) = &self.cards[i].cancel {
@@ -606,6 +704,7 @@ enum Action {
     Install,
     Open,
     Releases,
+    Docs,
     Choose(Kind),
     Cancel,
     Unqueue,
@@ -653,29 +752,15 @@ impl Manager {
                         theme::ACC_INK,
                     );
                     ui.vertical(|ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(app.name).font(semibold(16.0)));
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                let r = ui.add(
-                                    egui::Label::new(RichText::new("wydania ↗").size(12.0).color(theme::DIM))
-                                        .sense(Sense::click()),
-                                );
-                                if r.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                }
-                                if r.on_hover_text(app.releases_url()).clicked() {
-                                    act = Some(Action::Releases);
-                                }
-                            });
-                        });
+                        ui.label(RichText::new(app.name).font(semibold(16.0)));
                         let latest_v = c
                             .latest
                             .as_ref()
                             .and_then(|r| r.as_ref().ok())
                             .map(|r| r.version.clone());
                         match (&c.installed, c.detected) {
-                            (_, false) => pill(ui, "sprawdzam…", theme::DIM, theme::PANEL2),
-                            (None, true) => pill(ui, "niezainstalowana", theme::DIM, theme::PANEL2),
+                            (_, false) => pill(ui, &t("sprawdzam instalację…"), theme::DIM, theme::PANEL2),
+                            (None, true) => pill(ui, &t("brak instalacji"), theme::DIM, theme::PANEL2),
                             (Some(inst), true) => {
                                 let have = inst
                                     .version
@@ -685,22 +770,42 @@ impl Manager {
                                 if latest_v.as_ref().zip(inst.version.as_ref()).is_some_and(|(l, h)| l > h) {
                                     pill(
                                         ui,
-                                        &format!(
-                                            "aktualizacja · {have} → {}",
-                                            latest_v.as_ref().map(|v| v.as_str()).unwrap_or("")
+                                        &tf(
+                                            "aktualizacja · {have} → {new}",
+                                            &[
+                                                ("have", &have),
+                                                ("new", latest_v.as_ref().map(|v| v.as_str()).unwrap_or("")),
+                                            ],
                                         ),
                                         theme::ACC_HI,
                                         theme::WARN_BG,
                                     );
                                 } else {
-                                    pill(ui, &format!("zainstalowana · {have}"), theme::GREEN_T, theme::OK_BG);
+                                    pill(ui, &tf("zainstalowana · {have}", &[("have", &have)]), theme::GREEN_T, theme::OK_BG);
                                 }
                             }
                         }
                     });
                 });
                 ui.add_space(4.0);
-                ui.label(RichText::new(app.about).color(theme::TEXT2).size(13.0));
+                ui.label(RichText::new(app.about()).color(theme::TEXT2).size(13.0));
+                // strony GitHuba w przeglądarce systemowej: dokumentacja w języku interfejsu, wydania
+                ui.horizontal(|ui| {
+                    for (text, url, a) in [
+                        (t("dokumentacja ↗"), app.docs_url(), Action::Docs),
+                        (t("wydania ↗"), app.releases_url(), Action::Releases),
+                    ] {
+                        let r = ui.add(
+                            egui::Label::new(RichText::new(text).size(12.0).color(theme::BLUE_T)).sense(Sense::click()),
+                        );
+                        if r.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        if r.on_hover_text(url).clicked() {
+                            act = Some(a);
+                        }
+                    }
+                });
                 ui.add_space(4.0);
 
                 let key = |ui: &mut egui::Ui, k: &str| {
@@ -709,12 +814,12 @@ impl Manager {
                         ui.label(RichText::new(k).size(12.0).color(theme::DIM));
                     });
                 };
-                let row = |ui: &mut egui::Ui, k: &str, v: String, col: Color32| {
+                // `wrap` – wartość zawijana (uwagi), inaczej skracana do szerokości karty z pełnym tekstem w dymku
+                let row = |ui: &mut egui::Ui, k: &str, wrap: bool, v: String, col: Color32| {
                     ui.horizontal(|ui| {
                         key(ui, k);
-                        // długie wartości (ścieżki) skracane do szerokości karty, pełny tekst w dymku
                         let label = egui::Label::new(RichText::new(&v).size(12.0).color(col));
-                        if k == "uwaga" {
+                        if wrap {
                             ui.add(label.wrap());
                         } else {
                             ui.add(label.truncate()).on_hover_text(v);
@@ -722,11 +827,9 @@ impl Manager {
                     });
                 };
                 match &c.latest {
-                    None => row(ui, "najnowsza", "sprawdzam…".into(), theme::DIM),
-                    Some(Err(e)) => row(ui, "najnowsza", format!("błąd: {e}"), theme::RED_T),
-                    Some(Ok(rel)) => row(
-                        ui,
-                        "najnowsza",
+                    None => row(ui, &t("Najnowsza"), false, t("sprawdzam wydanie…"), theme::DIM),
+                    Some(Err(e)) => row(ui, &t("Najnowsza"), false, tf("błąd: {e}", &[("e", e)]), theme::RED_T),
+                    Some(Ok(rel)) => row(ui, &t("Najnowsza"), false,
                         format!("{}  ·  {}", rel.version.as_str(), rel.date),
                         theme::TEXT,
                     ),
@@ -734,7 +837,7 @@ impl Manager {
                 // Linux z wyborem: `.deb` / `.rpm` albo AppImage
                 if linux && opts.len() > 1 && c.job.is_none() {
                     ui.horizontal(|ui| {
-                        key(ui, "paczka");
+                        key(ui, &t("Paczka"));
                         let cur = pkg.as_ref().map(|(k, _, _)| *k);
                         let text = |k: Kind, s: u64| format!("{}  ·  {:.1} MB", k.label(), mb(s));
                         let shown = opts
@@ -752,29 +855,23 @@ impl Manager {
                                 }
                             })
                             .response
-                            .on_hover_text("Format instalacji; wybór jest zapamiętany");
+                            .on_hover_text(t("Format instalacji; wybór jest zapamiętany"));
                     });
                 } else {
                     match (&pkg, &c.latest) {
-                        (Some((kind, _, Some(size))), _) => row(
-                            ui,
-                            "paczka",
+                        (Some((kind, _, Some(size))), _) => row(ui, &t("Paczka"), false,
                             format!("{}  ·  {:.1} MB", kind.label(), mb(*size)),
                             theme::TEXT2,
                         ),
-                        (Some((kind, name, None)), _) => row(
-                            ui,
-                            "paczka",
-                            format!("{} – brak {name} w wydaniu", kind.label()),
+                        (Some((kind, name, None)), _) => row(ui, &t("Paczka"), false,
+                            tf("{kind} – brak {name} w wydaniu", &[("kind", &kind.label()), ("name", name)]),
                             theme::RED_T,
                         ),
-                        (None, Some(Ok(_))) => row(
-                            ui,
-                            "paczka",
+                        (None, Some(Ok(_))) => row(ui, &t("Paczka"), false,
                             if self.scope() == Scope::User {
-                                "brak paczki „tylko dla mnie” – przełącz na „dla wszystkich”".into()
+                                t("brak paczki „tylko dla mnie” – przełącz na „dla wszystkich”")
                             } else {
-                                "brak paczki dla tego systemu".into()
+                                t("brak paczki dla tego systemu")
                             },
                             theme::DIM,
                         ),
@@ -782,37 +879,33 @@ impl Manager {
                     }
                 }
                 if let Some(inst) = &c.installed {
-                    row(ui, "instalacja", inst.how.clone(), theme::TEXT2);
+                    row(ui, &t("Instalacja"), false, inst.how.clone(), theme::TEXT2);
                     let scope = self.scope();
                     if inst.foreign {
-                        row(
-                            ui,
-                            "uwaga",
-                            "pobrany ręcznie – AppManager zainstaluje swoją kopię; tę usuń".into(),
-                            theme::ACC_HI,
+                        row(ui, &t("Aktualizacja"), true,
+                            t("na miejscu – ten sam plik, którego używa menu (np. Gear Lever)"),
+                            theme::TEXT2,
                         );
                     } else if inst.user != (scope == Scope::User) {
-                        row(
-                            ui,
-                            "uwaga",
-                            format!(
-                                "zainstalowana {} – „{}” doda drugą kopię",
-                                if inst.user { "dla mnie" } else { "dla wszystkich" },
-                                scope.label()
-                            ),
+                        row(ui, &t("Uwaga"), true,
+                            if inst.user {
+                                tf("zainstalowana dla mnie – „{scope}” doda drugą kopię", &[("scope", &scope.label())])
+                            } else {
+                                tf(
+                                    "zainstalowana dla wszystkich – „{scope}” doda drugą kopię",
+                                    &[("scope", &scope.label())],
+                                )
+                            },
                             theme::ACC_HI,
                         );
                     }
                     // inny format niż zainstalowany – druga kopia obok (starą trzeba usunąć)
-                    if let (Some(have), Some((want, _, _))) = (inst.kind.filter(|_| !inst.foreign), &pkg) {
+                    if let (Some(have), Some((want, _, _))) = (inst.kind, &pkg) {
                         if have != *want {
-                            row(
-                                ui,
-                                "uwaga",
-                                format!(
-                                    "{} zainstaluje drugą kopię obok {} – starą usuń",
-                                    want.label(),
-                                    have.label()
+                            row(ui, &t("Uwaga"), true,
+                                tf(
+                                    "{want} zainstaluje drugą kopię obok {have} – starą usuń",
+                                    &[("want", &want.label()), ("have", &have.label())],
                                 ),
                                 theme::ACC_HI,
                             );
@@ -821,7 +914,7 @@ impl Manager {
                 }
 
                 ui.add_space(6.0);
-                if let Some((f, label)) = &c.job {
+                if let Some((f, label, waiting)) = &c.job {
                     let bar = if *f >= 0.0 {
                         egui::ProgressBar::new(*f)
                     } else {
@@ -834,9 +927,9 @@ impl Manager {
                     );
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(label).size(12.0).color(theme::TEXT2));
-                        if label.contains("po jej zamknięciu") {
+                        if *waiting {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add(secondary("Anuluj")).clicked() {
+                                if ui.add(secondary(&t("Anuluj"))).clicked() {
                                     act = Some(Action::Cancel);
                                 }
                             });
@@ -844,8 +937,8 @@ impl Manager {
                     });
                 } else if c.queued {
                     ui.horizontal(|ui| {
-                        pill(ui, "w kolejce – po bieżącej instalacji", theme::BLUE_T, theme::INFO_BG);
-                        if ui.add(secondary("Usuń z kolejki")).clicked() {
+                        pill(ui, &t("w kolejce – po bieżącej instalacji"), theme::BLUE_T, theme::INFO_BG);
+                        if ui.add(secondary(&t("Usuń z kolejki"))).clicked() {
                             act = Some(Action::Unqueue);
                         }
                     });
@@ -853,25 +946,27 @@ impl Manager {
                     ui.horizontal(|ui| {
                         let installable = pkg.as_ref().is_some_and(|(_, _, s)| s.is_some());
                         let label = match &c.installed {
-                            None => Some("Zainstaluj".to_string()),
-                            // AppImage pobrany ręcznie (często bez wersji w nazwie) – kopia zarządzana przez AppManagera
-                            Some(inst) if inst.foreign && !update_available(c) => Some("Zainstaluj kopię".to_string()),
-                            Some(_) if update_available(c) => Some(format!(
-                                "Aktualizuj do {}",
-                                c.latest
-                                    .as_ref()
-                                    .and_then(|r| r.as_ref().ok())
-                                    .map(|r| r.version.as_str())
-                                    .unwrap_or("")
+                            None => Some(t("Zainstaluj")),
+                            Some(_) if update_available(c) => Some(tf(
+                                "Aktualizuj do {v}",
+                                &[(
+                                    "v",
+                                    c.latest
+                                        .as_ref()
+                                        .and_then(|r| r.as_ref().ok())
+                                        .map(|r| r.version.as_str())
+                                        .unwrap_or(""),
+                                )],
                             )),
                             _ => None,
                         };
                         if let Some(l) = label {
-                            let tip = if c.installed.as_ref().is_some_and(|x| x.foreign) {
-                                "AppImage pobrany ręcznie – AppManager zainstaluje swoją kopię (sprawdzaną sumą, \
-                                 z aktualizacjami); pobrany plik usuń sam"
+                            let tip = if c.installed.as_ref().is_some_and(|x| x.foreign)
+                                && pkg.as_ref().is_some_and(|(k, _, _)| *k == Kind::AppImage)
+                            {
+                                t("Pobranie AppImage, sprawdzenie sumą SHA-256 i podmiana pliku na miejscu – wpis w menu zostaje")
                             } else {
-                                "Pobranie paczki dla tego systemu, sprawdzenie sumą SHA-256 i instalacja"
+                                t("Pobranie paczki dla tego systemu, sprawdzenie sumą SHA-256 i instalacja")
                             };
                             if ui
                                 .add_enabled(installable && c.detected, primary(&l))
@@ -881,7 +976,7 @@ impl Manager {
                                 act = Some(Action::Install);
                             }
                         }
-                        if c.installed.is_some() && ui.add(secondary("Otwórz")).clicked() {
+                        if c.installed.is_some() && ui.add(secondary(&t("Otwórz"))).clicked() {
                             act = Some(Action::Open);
                         }
                     });

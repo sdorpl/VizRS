@@ -2,6 +2,7 @@
 //! Nazwy plików różnią się między aplikacjami (bundler Tauri, własne skrypty CG System), więc każda paczka jest
 //! wpisana jawnie jako wzór z `{v}` = wersja wydania bez „v”. Zmiana nazwy paczki w wydaniu aplikacji = zmiana tutaj.
 
+use crate::lang::{self, t};
 use crate::platform::{Arch, LinuxPkg, Os, Platform};
 
 /// Zakres instalacji: dla wszystkich (systemowo, hasło / UAC) albo tylko dla bieżącego użytkownika.
@@ -12,10 +13,10 @@ pub enum Scope {
 }
 
 impl Scope {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Scope::System => "dla wszystkich",
-            Scope::User => "tylko dla mnie",
+            Scope::System => t("dla wszystkich"),
+            Scope::User => t("tylko dla mnie"),
         }
     }
 
@@ -64,14 +65,14 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Kind::Deb => ".deb",
-            Kind::Rpm => ".rpm",
-            Kind::AppImage => "AppImage",
-            Kind::InnoSetup | Kind::Nsis => "instalator .exe",
-            Kind::Msi => ".msi",
-            Kind::Dmg => ".dmg",
+            Kind::Deb => ".deb".into(),
+            Kind::Rpm => ".rpm".into(),
+            Kind::AppImage => "AppImage".into(),
+            Kind::InnoSetup | Kind::Nsis => t("instalator .exe"),
+            Kind::Msi => ".msi".into(),
+            Kind::Dmg => ".dmg".into(),
         }
     }
 
@@ -95,9 +96,12 @@ pub struct App {
     pub name: &'static str,
     /// dawne nazwy (wpisy w menu AppImage z wcześniejszych wersji: „VizRS Live”, „VizRS Artist”)
     pub aliases: &'static [&'static str],
+    /// krótki opis na karcie – wyciąg z dokumentacji aplikacji (README centrum §2); przekład w słowniku `i18n/`
     pub about: &'static str,
     /// `właściciel/repo` na GitHubie
     pub repo: &'static str,
+    /// pełna dokumentacja dla użytkownika: (język, ścieżka w repozytorium, gałąź `main`); pierwsza – polska
+    pub docs: &'static [(&'static str, &'static str)],
     /// paczki: rodzaj, wzór nazwy, zakresy instalacji (`SYS`, `USR`, `BOTH`)
     pub packages: &'static [(Kind, &'static str, u8)],
     /// nazwa pakietu `.deb`
@@ -126,8 +130,9 @@ pub const APPS: &[App] = &[
         id: "vizrs-trio",
         name: "VizRS Trio",
         aliases: &[],
-        about: "Playout grafiki na żywo: strony, rundown, TAKE / CONTINUE / OUT, podgląd wyjścia dla OBS.",
+        about: "Stanowisko operatora grafiki na żywo z VizRS CG System w oknie natywnym. Wybór i wypełnianie stron, TAKE / CONTINUE / OUT, rundown, karuzele i makra oraz podgląd przezroczystego wyjścia 1920×1080 dla OBS i vMix. Bez serwera zdalnego uruchamia lokalny serwer grafiki, ze zdalnym łączy się tokenem albo kontem panelu; skróty globalne, ikona w zasobniku, wiele monitorów.",
         repo: "sdorpl/VizRS-CG-System",
+        docs: &[("pl", "docs/INSTRUKCJA-poczatkujacy.md"), ("en", "docs/GUIDE-beginner.en.md")],
         packages: &[
             (Kind::Deb, "vizrs_{v}_amd64.deb", SYS),
             (Kind::Rpm, "vizrs-{v}-1.x86_64.rpm", SYS),
@@ -150,8 +155,9 @@ pub const APPS: &[App] = &[
         id: "vizrs-cg-artist",
         name: "VizRS CG Artist",
         aliases: &["VizRS Artist"],
-        about: "Edytor scen i animacji grafiki: kanwa, oś czasu, paczki .cgpack, wysyłka na serwer VizRS.",
+        about: "Edytor scen i animacji grafiki, którą potem gra VizRS Trio. Kanwa 1:1 z prowadnicami i bezpiecznymi strefami, drzewo sceny, oś czasu z presetami ruchu i kluczami, reguły dock. Działa lokalnie bez serwera albo na serwerze zdalnym; gotowe sceny wysyła na serwer albo eksportuje w paczce .cgpack.",
         repo: "sdorpl/VizRS-CG-Artist",
+        docs: &[("pl", "docs/DOKUMENTACJA.md"), ("en", "README.en.md")],
         packages: &[
             (Kind::Deb, "VizRS.CG.Artist_{v}_amd64.deb", SYS),
             (Kind::Rpm, "VizRS.CG.Artist-{v}-1.x86_64.rpm", SYS),
@@ -176,8 +182,9 @@ pub const APPS: &[App] = &[
         id: "vizrs-cg-playout",
         name: "VizRS CG Playout",
         aliases: &["VizRS Live"],
-        about: "Okno panelu kanału: ramówka, grafika VizRS, sloty na żywo i podgląd emisji na serwerze.",
+        about: "Okno panelu kanału VizRS CG Playout – automatyki emisji nad ErsatzTV – na serwerze, z logowaniem tokenem albo kontem operatora. Co leci i co następne, warstwy grafiki VizRS, przejęcia anteny przez studio, mozaika podglądów; ramówka, media, EPG, as-run i konta. Podgląd strumieni i grafiki kanału przez lokalnego pośrednika.",
         repo: "sdorpl/VizRS-CG-Playout",
+        docs: &[("pl", "docs/INSTRUKCJA.md"), ("en", "docs/GUIDE.en.md")],
         packages: &[
             (Kind::Deb, "VizRS-CG-Playout-{v}-amd64.deb", SYS),
             (Kind::Rpm, "VizRS-CG-Playout-{v}-x86_64.rpm", SYS),
@@ -269,6 +276,18 @@ impl App {
             .and_then(|(_, pat, _)| pat.split_once("{v}"))
     }
 
+    /// Informacja o aktualizacji wpisywana przez wydanie aplikacji do AppImage (sekcja `.upd_info`; Gear Lever,
+    /// AppImageUpdate, `src/appimage.rs`): `gh-releases-zsync|właściciel|repo|latest|<wzór AppImage>.zsync`.
+    /// Zmiana wzoru nazwy AppImage w katalogu = zmiana w workflow wydania aplikacji.
+    #[cfg(test)]
+    pub fn update_info(&self) -> Option<String> {
+        let (a, b) = self.appimage_name()?;
+        Some(format!(
+            "gh-releases-zsync|{}|latest|{a}*{b}.zsync",
+            self.repo.replace('/', "|")
+        ))
+    }
+
     /// Nazwy do rozpoznawania AppImage pobranych ręcznie: bieżąca i dawne.
     pub fn names(&self) -> impl Iterator<Item = &'static str> + '_ {
         std::iter::once(self.name).chain(self.aliases.iter().copied())
@@ -276,6 +295,30 @@ impl App {
 
     pub fn releases_url(&self) -> String {
         format!("https://github.com/{}/releases", self.repo)
+    }
+
+    /// Opis w języku interfejsu.
+    pub fn about(&self) -> String {
+        t(self.about)
+    }
+
+    /// Pierwsze zdanie opisu w języku interfejsu (komentarz wpisu w menu systemu).
+    pub fn summary(&self) -> String {
+        let a = self.about();
+        a.split_once(". ").map_or(a.clone(), |(s, _)| s.to_string())
+    }
+
+    /// Dokumentacja w języku interfejsu; bez niej – angielska (poza polskim), potem polska.
+    pub fn docs_url(&self) -> String {
+        self.docs_url_for(lang::code())
+    }
+
+    fn docs_url_for(&self, code: &str) -> String {
+        let find = |c: &str| self.docs.iter().find(|(l, _)| *l == c).map(|(_, p)| *p);
+        let path = find(code)
+            .or_else(|| (code != "pl").then(|| find("en")).flatten())
+            .unwrap_or(self.docs[0].1);
+        format!("https://github.com/{}/blob/main/{path}", self.repo)
     }
 }
 
@@ -285,6 +328,21 @@ mod tests {
 
     fn p(os: Os, arch: Arch, pkg: LinuxPkg) -> Platform {
         Platform { os, arch, pkg }
+    }
+
+    #[test]
+    fn every_app_has_description_and_docs() {
+        for a in APPS {
+            assert!(a.about.len() > 80, "{}: opis za krótki", a.id);
+            assert!(!a.about.contains("  "), "{}: podwójna spacja w opisie", a.id);
+            assert_eq!(a.docs[0].0, "pl", "{}: pierwsza dokumentacja – polska", a.id);
+            assert!(a.docs.iter().all(|(_, p)| p.ends_with(".md")), "{}", a.id);
+            let base = format!("https://github.com/{}/blob/main/", a.repo);
+            assert_eq!(a.docs_url_for("pl"), format!("{base}{}", a.docs[0].1));
+            assert!(a.docs_url_for("en").ends_with(".en.md"), "{}", a.id);
+            assert_eq!(a.docs_url_for("de"), a.docs_url_for("en"), "brak języka – angielska");
+            assert!(!a.summary().is_empty() && a.summary().len() < a.about.len(), "{}", a.id);
+        }
     }
 
     #[test]
@@ -371,6 +429,21 @@ mod tests {
         // okno panelu: instalator tylko dla wszystkich
         assert!(APPS[2].package_for(&win, Scope::User, "1").is_none());
         assert_eq!(APPS[0].appimage_name(), Some(("VizRS-Trio-", "-x86_64.AppImage")));
+    }
+
+    #[test]
+    fn update_info_matches_release_workflows() {
+        // te same napisy wpisują workflow wydań (update-info.sh) – zmiana tu = zmiana tam
+        let want = [
+            "gh-releases-zsync|sdorpl|VizRS-CG-System|latest|VizRS-Trio-*-x86_64.AppImage.zsync",
+            "gh-releases-zsync|sdorpl|VizRS-CG-Artist|latest|VizRS.CG.Artist_*_amd64.AppImage.zsync",
+            "gh-releases-zsync|sdorpl|VizRS-CG-Playout|latest|VizRS-CG-Playout-*-x86_64.AppImage.zsync",
+        ];
+        for (app, w) in APPS.iter().zip(want) {
+            let info = app.update_info().unwrap();
+            assert_eq!(info, w);
+            assert_eq!(crate::appimage::github_repo(&info).as_deref(), Some(app.repo));
+        }
         assert_eq!(Scope::from_key("user"), Some(Scope::User));
     }
 }
