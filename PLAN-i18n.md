@@ -7,7 +7,7 @@ wykrywaniem i wyborem ręcznym: VizRS CG System 26.11.19 (I1–I3), VizRS CG Art
 po polsku na CI po angielsku; język okna panelu przez pośrednika – poprawione w kolejnych wersjach).
 
 Interfejs wszystkich aplikacji pakietu (Trio, VizRS CG Artist, panel VizRS CG Playout, okna natywne, VizRS AppManager)
-jest wielojęzyczny. Dokumentacja, komentarze, logi i komunikaty w dziennikach zostają po polsku (Z11). Grafika na antenie
+jest wielojęzyczny. Dokumentacja, komentarze, logi i komunikaty w dziennikach zostają po polsku (Z11); wyjątek od 2026-12-01: instrukcje użytkownika (README, przewodniki, szybki start) mają obok przekład angielski (`*.en.md`, `QUICK_START.txt`, bramka `tools/check-en.sh`). Grafika na antenie
 (`/output`, sceny, teksty stron) to treść użytkownika i nie jest tłumaczona.
 
 ## 1. Decyzje

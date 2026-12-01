@@ -1,3 +1,5 @@
+**Polski** · [English](README.en.md)
+
 # VizRS – pakiet grafiki i playoutu telewizyjnego
 
 **Centrum projektu (hub i wiki) pakietu VizRS.** Tu jest opis całości: co robi każda aplikacja, jak współpracują,
@@ -13,6 +15,7 @@ Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-L
 | Dokument | Co zawiera |
 |---|---|
 | [README.md](README.md) (ten plik) | mapa aplikacji (§1), **co robi każda aplikacja** (§2) i aplikacje natywne na Linux, Windows, macOS (§2.4), kto z kim rozmawia (§3), styki w skrócie (§4), wspólny kod (§5), stos technologiczny (§6), stos produkcyjny i porty (§7), słownik (§8), stan połączenia (§9) |
+| [README.en.md](README.en.md) | przekład angielski wstępu, spisu dokumentacji, §1 i §2 (instrukcje użytkownika aplikacji też mają przekłady `README.en.md` i `docs/GUIDE*.en.md`; zasada Z11 w [ZASADY.md](ZASADY.md)) |
 | [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
 | [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
 | [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z13), niezgodności do usunięcia (N1–N8) |
@@ -29,10 +32,10 @@ Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada p
 
 | | [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System) | [VizRS CG Artist](https://github.com/sdorpl/VizRS-CG-Artist) | [VizRS CG Playout](https://github.com/sdorpl/VizRS-CG-Playout) |
 |---|---|---|---|
-| Wprowadzenie | [README](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.md) | [README](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.md) | [README](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.md) |
+| Wprowadzenie | [README](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.en.md)) | [README](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.en.md)) | [README](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.en.md)) |
 | Opis działania i opcje | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15) |
 | API (dostawca) | [API](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) (HTTP, TCP, OSC, webhook), [COMPANION](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md) | – (klient CG System) | [API](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) (Live API, API panelu, most) |
-| Instrukcja użytkownika | [INSTRUKCJA-poczatkujacy](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/INSTRUKCJA-poczatkujacy.md) | w [DOKUMENTACJI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [INSTRUKCJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/INSTRUKCJA.md) (operator, planista) |
+| Instrukcja użytkownika | [INSTRUKCJA-poczatkujacy](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/INSTRUKCJA-poczatkujacy.md) ([EN](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/GUIDE-beginner.en.md)) | w [DOKUMENTACJI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [INSTRUKCJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/INSTRUKCJA.md) ([EN](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/GUIDE.en.md)) (operator, planista) |
 | Wdrożenie i awarie | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/RUNBOOK.md) | – | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/RUNBOOK.md) |
 | Zmiany | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) | [wydania](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
 | Stan prac i znane braki | [STATUS](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/LUKI.md) |
