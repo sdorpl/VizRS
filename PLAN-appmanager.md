@@ -89,6 +89,36 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   wydania (inna suma = „Aktualizuj do …”), i **aktualizuje go na miejscu** – podmiana tego samego pliku, wpis w menu
   menedżera zostaje, bez drugiej kopii (wcześniej: „Zainstaluj kopię” obok). Wybór innego formatu (`.deb` / `.rpm`)
   ostrzega o drugiej kopii.
+- **Istniejące instalacje innych formatów (po 26.12.2):** ten sam mechanizm co dla AppImage – rozpoznanie instalacji
+  spoza AppManagera i pod dawnymi nazwami (pola `old_pkgs`, `mac_ids`, `old_exes` w `src/catalog.rs`; dziś: okno panelu
+  jako VizRS Live – pakiet `viz-rs-live`, `pl.vizrs.Live`, `vizrs-live-desktop.exe`):
+  - `.deb` / `.rpm` – pakiet pod dawną nazwą albo inny pakiet z programem aplikacji (`dpkg -S`, `rpm -qf`; wersja
+    z menedżera pakietów, program z listy plików pakietu); aktualizacja instaluje pakiet pod bieżącą nazwą i usuwa
+    tamten w tym samym kroku (`apt-get install … <stary>-`, przy `dnf` / `zypper` – install i remove pod jednym
+    `pkexec`);
+  - Windows (`.exe`, `.msi`) – wpis „Programy i funkcje” także pod dawną nazwą (z dawnym programem), a bez wpisu –
+    program w katalogach instalatorów pakietu (`%ProgramFiles%`, `%LOCALAPPDATA%\Programs`, `%LOCALAPPDATA%`), wersja
+    z VERSIONINFO pliku; instalacja pod dawną nazwą zostaje obok nowej (komunikat „usuń ją”);
+  - macOS (`.dmg`) – `.app` przemianowana albo poza `/Applications` / `~/Applications` po `CFBundleIdentifier`
+    (Spotlight `mdfind`, a bez indeksu – katalogi programów, pobrane, pulpit; bez `/Volumes`, kosza i `.app`
+    zagnieżdżonych); z bieżącym identyfikatorem **aktualizowana na miejscu** (zawartość obrazu do tej samej ścieżki),
+    pod dawnym – nowa obok.
+  Zmiana identyfikatora (`identifier` w `tauri.conf.json`), nazwy pakietu albo programu w aplikacji = dawna wartość
+  dopisana tutaj w tym samym cyklu.
+- **Samoaktualizacja AppManagera (E3, po 26.12.2):** przy sprawdzaniu wydań (start, co 6 h, F5) AppManager czyta też
+  najnowsze wydanie `appmanager-v*` centrum (lista wydań – pomija szkice, wydania wstępne i inne znaczniki) i pokazuje
+  pasek „Nowa wersja VizRS AppManager … – Aktualizuj i uruchom ponownie” (powiadomienie raz na wersję, jak dla
+  aplikacji). Paczka w formacie, w którym AppManager jest zainstalowany (`src/selfupdate.rs`), suma z `SHA256SUMS.txt`:
+  AppImage (`$APPIMAGE`) i `.tar.gz` – podmiana programu na miejscu; `.deb` / `.rpm` – `pkexec apt-get|dnf|zypper`;
+  Windows – ukryty PowerShell czeka na zamknięcie AppManagera, uruchamia instalator Inno Setup z `/VERYSILENT`
+  (`/CURRENTUSER` albo `/ALLUSERS` wg katalogu instalacji) albo podmienia program z `.zip`, potem uruchamia nową wersję;
+  macOS – `.app` z `.dmg` do tej samej ścieżki. Program zbudowany ze źródeł (`target/`) się nie aktualizuje. Nazwy
+  paczek w `src/selfupdate.rs` = nazwy z `packaging/*` (test sieciowy `appmanager_release_has_every_package`).
+- **Instalacja bez okien (po 26.12.2):** aktualizacja aplikacji i AppManagera nie otwiera okien instalatora ani
+  konsoli: polecenia na Windows z `CREATE_NO_WINDOW` (wcześniej każde `reg`, `tasklist`, `powershell` błyskało oknem
+  konsoli), `msiexec /quiet` (było `/passive` – pasek postępu), Inno Setup `/VERYSILENT`, NSIS `/S`. Zostaje tylko
+  okno uprawnień systemu przy instalacji dla wszystkich (pkexec, UAC, hasło macOS) – instalacja „tylko dla mnie” nie
+  pyta o nic (okno panelu CG Playout na Windows ma instalator tylko dla wszystkich).
 - **Opis i dokumentacja na karcie:** pod nazwą aplikacji krótki opis (wyciąg z README §2, pole `about` w
   `src/catalog.rs`, przekład w słowniku) i odnośniki „dokumentacja ↗” i „wydania ↗”. Dokumentacja w języku interfejsu
   (pole `docs`): Trio – `docs/INSTRUKCJA-poczatkujacy.md` / `GUIDE-beginner.en.md` CG System, Artist –
@@ -109,7 +139,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 |---|---|---|---|
 | **E1** | Katalog, instalacja systemowa, uruchamianie; wygląd pakietu; CI (Linux, Windows, macOS) | A1–A5 | **zrobione – 26.11.1 (2026-11-29)**: lokalnie fmt, clippy, 11 testów, test sieciowy (pobranie i SHA-256 z wydania Trio), zrzuty okna pod xvfb. **Do próby ręcznej:** instalacja w systemie na każdym systemie (okno hasła / UAC), uruchamianie z instalacji |
 | **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | **zrobione – 26.11.3**: sprawdzanie przy starcie i co 6 h (stopka: „następne sprawdzenie za …”), „Aktualizuj wszystko (n)” – kolejka, po jednej instalacji naraz („Usuń z kolejki”); działająca aplikacja – aktualizacja zaraz po jej zamknięciu (sprawdzanie co 3 s, „Anuluj”); powiadomienie raz na wersję (Linux `notify-send`, macOS Centrum powiadomień, Windows – okno prosi o uwagę w pasku zadań), wersje w `appmanager.json` |
-| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | – |
+| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | **samoaktualizacja – zrobiona (po 26.12.2)**: wszystkie sposoby instalacji (§3), test sieciowy pełnej ścieżki `.tar.gz`; **do próby ręcznej:** Windows (instalator, `.zip`), macOS, `.deb` / `.rpm`. Zasobnik – otwarty |
 | **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | – |
 | **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, AppImage od 26.11.2, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory, AppImage – `--version` z paczki), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
 

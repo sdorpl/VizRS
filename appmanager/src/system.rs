@@ -10,6 +10,13 @@
 //!
 //! AppImage spoza AppManagera (Gear Lever, AppImageLauncher, pobrany ręcznie) rozpoznaje po nazwie albo informacji
 //! o aktualizacji (`.upd_info`, [`crate::appimage`]) i aktualizuje na miejscu – jak menedżer AppImage, bez drugiej kopii.
+//! Podobnie pozostałe formaty:
+//! - `.deb` / `.rpm`: pakiet pod dawną nazwą (`viz-rs-live`) albo inny pakiet z programem aplikacji (`dpkg -S`,
+//!   `rpm -qf`) – aktualizacja instaluje pakiet pod bieżącą nazwą i usuwa tamten w tym samym kroku;
+//! - Windows: wpis „Programy i funkcje” pod dawną nazwą (VizRS Live) albo program w typowym katalogu instalacji bez
+//!   wpisu (wersja z zasobu VERSIONINFO pliku `.exe`);
+//! - macOS: `.app` przemianowana albo poza `/Applications` – po `CFBundleIdentifier` (Spotlight i znane katalogi);
+//!   z bieżącym identyfikatorem aktualizowana na miejscu, pod dawnym – nowa obok.
 //!
 //! Polecenia dostają ścieżki jako osobne argumenty (bez składania powłoki z danych); identyfikatory i nazwy plików
 //! pochodzą z katalogu wbudowanego w program, nie z sieci.
@@ -40,12 +47,30 @@ pub struct Installed {
     pub foreign: bool,
     /// wersja nieznana, a plik różni się od AppImage najnowszego wydania (suma SHA-256) – jest aktualizacja
     pub outdated: bool,
+    /// instalacja pod dawną albo obcą nazwą: pakiet `.deb` / `.rpm` (aktualizacja go zastępuje), nazwa w „Programach
+    /// i funkcjach” albo identyfikator `.app` (nowa wersja staje obok)
+    pub legacy: Option<String>,
 }
 
 const OPT: &str = "/opt/vizrs";
 
-fn output(cmd: &str, args: &[&str]) -> Option<String> {
-    let o = Command::new(cmd)
+/// Polecenie bez okna: na Windows program konsolowy (`reg`, `tasklist`, `powershell`, `msiexec`) uruchomiony z okna
+/// AppManagera otwierałby na chwilę własne okno konsoli – `CREATE_NO_WINDOW` (instalatory okienkowe idą w trybie
+/// cichym, więc nie pokazują nic).
+pub(crate) fn cmd(prog: impl AsRef<std::ffi::OsStr>) -> Command {
+    #[allow(unused_mut)]
+    let mut c = Command::new(prog);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(CREATE_NO_WINDOW);
+    }
+    c
+}
+
+fn output(prog: &str, args: &[&str]) -> Option<String> {
+    let o = cmd(prog)
         .args(args)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
@@ -68,22 +93,21 @@ pub fn detect(app: &App, p: &Platform) -> Option<Installed> {
 
 fn detect_linux(app: &App) -> Option<Installed> {
     if let Some(pkg) = app.deb {
-        if let Some(v) = output("dpkg-query", &["-W", "-f=${Status}\t${Version}", pkg]) {
-            if let Some(ver) = v.strip_prefix("install ok installed\t") {
-                return Some(Installed {
-                    version: Version::parse(ver),
-                    how: t("pakiet .deb"),
-                    path: None,
-                    kind: Some(Kind::Deb),
-                    user: false,
-                    foreign: false,
-                    outdated: false,
-                });
-            }
+        if let Some(ver) = deb_version(pkg) {
+            return Some(Installed {
+                version: Version::parse(&ver),
+                how: t("pakiet .deb"),
+                path: None,
+                kind: Some(Kind::Deb),
+                user: false,
+                foreign: false,
+                outdated: false,
+                legacy: None,
+            });
         }
     }
     if let Some(pkg) = app.rpm {
-        if let Some(v) = output("rpm", &["-q", "--qf", "%{VERSION}", pkg]) {
+        if let Some(v) = rpm_version(pkg) {
             return Some(Installed {
                 // wydanie wstępne w rpm: 26.12.1~rc1
                 version: Version::parse(&v.replace('~', "-")),
@@ -93,8 +117,12 @@ fn detect_linux(app: &App) -> Option<Installed> {
                 user: false,
                 foreign: false,
                 outdated: false,
+                legacy: None,
             });
         }
+    }
+    if let Some(x) = legacy_package(app) {
+        return Some(x);
     }
     // AppImage zainstalowany przez AppManagera: dla wszystkich (/opt/vizrs) albo dla mnie (~/Applications)
     let managed = [(PathBuf::from(OPT), PathBuf::from(OPT), false)]
@@ -112,13 +140,101 @@ fn detect_linux(app: &App) -> Option<Installed> {
                 user,
                 foreign: false,
                 outdated: false,
+                legacy: None,
             });
         }
     }
     foreign_appimage(app)
 }
 
-fn home() -> Option<PathBuf> {
+/// Wersja zainstalowanego pakietu `.deb` (`None` – nie ma go albo został tylko po nim konfig).
+pub(crate) fn deb_version(pkg: &str) -> Option<String> {
+    let v = output("dpkg-query", &["-W", "-f=${Status}\t${Version}", pkg])?;
+    v.strip_prefix("install ok installed\t").map(str::to_string)
+}
+
+pub(crate) fn rpm_version(pkg: &str) -> Option<String> {
+    output("rpm", &["-q", "--qf", "%{VERSION}", pkg])
+}
+
+/// Nazwa pakietu bezpieczna jako argument `apt-get` / `dnf` (bez opcji, spacji i wzorców).
+fn pkg_name_ok(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 100
+        && !s.starts_with('-')
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"+-.".contains(&b))
+}
+
+/// Pakiet z `dpkg-query -S <ścieżka>`: `viz-rs-x:amd64, inny: /usr/bin/x` → `viz-rs-x` (bez architektury).
+fn parse_dpkg_owner(text: &str) -> Option<String> {
+    let line = text
+        .lines()
+        .find(|l| !l.starts_with("diversion ") && !l.starts_with("dpkg"))?;
+    let (pkgs, _) = line.split_once(": ")?;
+    let first = pkgs.split(',').next()?.trim();
+    let name = first.split(':').next()?;
+    pkg_name_ok(name).then(|| name.to_string())
+}
+
+/// Pakiet `.deb` / `.rpm` pod dawną albo obcą nazwą: dawne nazwy z katalogu (VizRS Live), potem właściciel programu
+/// aplikacji (`dpkg -S`, `rpm -qf` – paczka zbudowana lokalnie pod inną nazwą). Program do uruchomienia – z listy
+/// plików pakietu (`/usr/bin/…`), bo dawny pakiet ma dawną nazwę programu.
+fn legacy_package(app: &App) -> Option<Installed> {
+    let current = |k: Kind, n: &str| match k {
+        Kind::Deb => app.deb == Some(n),
+        _ => app.rpm == Some(n),
+    };
+    let mut cands: Vec<(Kind, String)> = Vec::new();
+    for old in app.old_pkgs {
+        cands.push((Kind::Deb, old.to_string()));
+        cands.push((Kind::Rpm, old.to_string()));
+    }
+    if let Some(prog) = app.linux_cmd.first().filter(|p| Path::new(p).exists()) {
+        if let Some(n) = output("dpkg-query", &["-S", prog])
+            .as_deref()
+            .and_then(parse_dpkg_owner)
+        {
+            cands.push((Kind::Deb, n));
+        }
+        if let Some(n) = output("rpm", &["-qf", "--qf", "%{NAME}\n", prog]) {
+            let n = n.lines().next().unwrap_or("").trim().to_string();
+            if pkg_name_ok(&n) {
+                cands.push((Kind::Rpm, n));
+            }
+        }
+    }
+    cands
+        .into_iter()
+        .filter(|(k, n)| !current(*k, n))
+        .find_map(|(kind, pkg)| {
+            let (ver, files) = match kind {
+                Kind::Deb => (deb_version(&pkg)?, output("dpkg-query", &["-L", &pkg])),
+                _ => (rpm_version(&pkg)?, output("rpm", &["-ql", &pkg])),
+            };
+            let path = files.and_then(|f| {
+                f.lines()
+                    .map(str::trim)
+                    .find(|l| l.starts_with("/usr/bin/") && Path::new(l).is_file())
+                    .map(PathBuf::from)
+            });
+            Some(Installed {
+                version: Version::parse(&ver.replace('~', "-")),
+                how: tf(
+                    "pakiet {kind} pod dawną nazwą: {pkg}",
+                    &[("kind", &kind.label()), ("pkg", &pkg)],
+                ),
+                path,
+                kind: Some(kind),
+                user: false,
+                foreign: false,
+                outdated: false,
+                legacy: Some(pkg),
+            })
+        })
+}
+
+pub(crate) fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
@@ -272,6 +388,7 @@ fn foreign_appimage(app: &App) -> Option<Installed> {
         kind: Some(Kind::AppImage),
         foreign: true,
         outdated: false,
+        legacy: None,
     })
 }
 
@@ -318,20 +435,35 @@ fn desktop_appimage(text: &str, app: &App, prefix: &str) -> Option<PathBuf> {
     .then_some(path)
 }
 
-/// Wpisy „Programy i funkcje”: `reg query` dla komputera (64 i 32 bity) i bieżącego użytkownika.
+/// Wpisy „Programy i funkcje” (bieżąca nazwa, potem dawne), a bez wpisu – program w typowym katalogu instalacji.
 fn detect_windows(app: &App) -> Option<Installed> {
+    std::iter::once(app.win_name)
+        .chain(app.aliases.iter().copied())
+        .find_map(|name| windows_entry(app, name))
+        .or_else(|| windows_dirs(app))
+}
+
+/// Pliki programu: bieżący, potem dawne (VizRS Live: `vizrs-live-desktop.exe`).
+fn win_exes(app: &App) -> impl Iterator<Item = &'static str> + '_ {
+    std::iter::once(app.win_exe).chain(app.old_exes.iter().copied())
+}
+
+/// Wpis „Programy i funkcje” o nazwie zaczynającej się od `name`: `reg query` dla komputera (64 i 32 bity)
+/// i bieżącego użytkownika.
+fn windows_entry(app: &App, name: &str) -> Option<Installed> {
     const ROOTS: [&str; 3] = [
         r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
         r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
         r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall",
     ];
+    let legacy = name != app.win_name;
     for root in ROOTS {
-        let Some(text) = output("reg", &["query", root, "/s", "/f", app.win_name, "/d"]) else {
+        let Some(text) = output("reg", &["query", root, "/s", "/f", name, "/d"]) else {
             continue;
         };
         for entry in parse_reg(&text) {
-            let name = entry.get("DisplayName").map(String::as_str).unwrap_or("");
-            if !name.starts_with(app.win_name) {
+            let display = entry.get("DisplayName").map(String::as_str).unwrap_or("");
+            if !display.starts_with(name) {
                 continue;
             }
             let key = entry.get("").cloned().unwrap_or_default();
@@ -352,8 +484,7 @@ fn detect_windows(app: &App) -> Option<Installed> {
                             .map(Path::to_path_buf)
                     })
                 })
-                .map(|d| d.join(app.win_exe))
-                .filter(|p| p.is_file());
+                .and_then(|d| win_exes(app).map(|x| d.join(x)).find(|p| p.is_file()));
             let how = if root.starts_with("HKCU") {
                 t("dla użytkownika")
             } else {
@@ -361,16 +492,89 @@ fn detect_windows(app: &App) -> Option<Installed> {
             };
             return Some(Installed {
                 version: full.get("DisplayVersion").and_then(|v| Version::parse(v)),
-                how: tf("Programy i funkcje ({how})", &[("how", &how)]),
+                how: if legacy {
+                    tf(
+                        "Programy i funkcje ({how}) pod dawną nazwą: {name}",
+                        &[("how", &how), ("name", name)],
+                    )
+                } else {
+                    tf("Programy i funkcje ({how})", &[("how", &how)])
+                },
                 path: exe,
                 kind: None,
                 user: root.starts_with("HKCU"),
                 foreign: false,
                 outdated: false,
+                legacy: legacy.then(|| name.to_string()),
             });
         }
     }
     None
+}
+
+/// Miejsca programu bez wpisu w „Programach i funkcjach” (wpis usunięty, kopia przeniesiona z innego komputera):
+/// katalogi instalatorów pakietu – NSIS z Tauri (`%ProgramFiles%\<nazwa>`, `%LOCALAPPDATA%\<nazwa>`), Inno Setup
+/// okna Trio (`{autopf}\VizRS` – też `%LOCALAPPDATA%\Programs`), MSI (`%ProgramFiles%\<nazwa>`).
+/// Wynik: (plik, dla użytkownika, dawna nazwa programu).
+fn windows_candidates(app: &App, program_files: Option<PathBuf>, local: Option<PathBuf>) -> Vec<(PathBuf, bool, bool)> {
+    let bases = [
+        (program_files, false),
+        (local.as_ref().map(|l| l.join("Programs")), true),
+        (local, true),
+    ];
+    let mut out = Vec::new();
+    for (base, user) in bases {
+        let Some(base) = base else { continue };
+        for sub in app.names().chain(["VizRS"]) {
+            for (i, exe) in win_exes(app).enumerate() {
+                out.push((base.join(sub).join(exe), user, i > 0));
+            }
+        }
+    }
+    out
+}
+
+fn windows_dirs(app: &App) -> Option<Installed> {
+    let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let (path, user, old) = windows_candidates(app, env("ProgramFiles"), env("LOCALAPPDATA"))
+        .into_iter()
+        .find(|(p, _, _)| p.is_file())?;
+    Some(Installed {
+        version: exe_version(&path),
+        how: tf(
+            "bez wpisu w Programach i funkcjach: {path}",
+            &[("path", &path.display().to_string())],
+        ),
+        legacy: old.then(|| path.file_name().unwrap_or_default().to_string_lossy().into_owned()),
+        path: Some(path),
+        kind: None,
+        user,
+        foreign: false,
+        outdated: false,
+    })
+}
+
+/// Wersja z zasobu VERSIONINFO pliku `.exe` (PowerShell; ścieżka przez zmienną środowiska, nie w tekście polecenia).
+fn exe_version(path: &Path) -> Option<Version> {
+    let o = cmd("powershell")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "(Get-Item -LiteralPath $env:VIZRS_AM_EXE).VersionInfo.ProductVersion",
+        ])
+        .env("VIZRS_AM_EXE", path)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let v = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    // FileVersion bywa czteroczęściowa (26.11.45.0) – czwarta zero to nie część numeru pakietu
+    Version::parse(
+        v.strip_suffix(".0")
+            .filter(|c| c.matches('.').count() == 2)
+            .unwrap_or(&v),
+    )
 }
 
 /// Wynik `reg query`: klucz w polu `""`, potem wartości `nazwa → dane`.
@@ -393,33 +597,122 @@ fn parse_reg(text: &str) -> Vec<std::collections::HashMap<String, String>> {
 
 fn mac_dirs() -> Vec<PathBuf> {
     let mut d = vec![PathBuf::from("/Applications")];
-    if let Some(h) = std::env::var_os("HOME") {
-        d.push(PathBuf::from(h).join("Applications"));
+    if let Some(h) = home() {
+        d.push(h.join("Applications"));
     }
     d
 }
 
+fn mac_version(app_dir: &Path) -> Option<Version> {
+    let plist = app_dir.join("Contents/Info");
+    output(
+        "defaults",
+        &["read", &plist.to_string_lossy(), "CFBundleShortVersionString"],
+    )
+    .as_deref()
+    .and_then(Version::parse)
+}
+
+/// `.app` pod bieżącą nazwą w `/Applications` albo `~/Applications` (tak instaluje AppManager i ręczne
+/// przeciągnięcie z obrazu), a bez niej – przemianowana, w innym katalogu albo pod dawną nazwą (po identyfikatorze).
 fn detect_macos(app: &App) -> Option<Installed> {
     mac_dirs()
         .into_iter()
         .map(|d| d.join(app.mac_app))
         .find(|p| p.is_dir())
-        .map(|p| {
-            let plist = p.join("Contents/Info");
-            let v = output(
-                "defaults",
-                &["read", &plist.to_string_lossy(), "CFBundleShortVersionString"],
-            );
-            Installed {
-                version: v.as_deref().and_then(Version::parse),
-                user: !p.starts_with("/Applications"),
-                how: format!("{}", p.parent().unwrap_or(&p).display()),
-                path: Some(p),
-                kind: None,
-                foreign: false,
-                outdated: false,
-            }
+        .map(|p| Installed {
+            version: mac_version(&p),
+            user: !p.starts_with("/Applications"),
+            how: format!("{}", p.parent().unwrap_or(&p).display()),
+            path: Some(p),
+            kind: Some(Kind::Dmg),
+            foreign: false,
+            outdated: false,
+            legacy: None,
         })
+        .or_else(|| foreign_app(app))
+}
+
+/// `CFBundleIdentifier` z `Info.plist` w postaci XML (Tauri); binarny – przez `defaults read`.
+fn plist_id(xml: &str) -> Option<&str> {
+    let rest = &xml[xml.find("<key>CFBundleIdentifier</key>")? + 29..];
+    let rest = &rest[rest.find("<string>")? + 8..];
+    Some(rest[..rest.find("</string>")?].trim())
+}
+
+fn bundle_id(app_dir: &Path) -> Option<String> {
+    let info = app_dir.join("Contents/Info.plist");
+    if std::fs::metadata(&info).ok()?.len() > 256 * 1024 {
+        return None;
+    }
+    let bytes = std::fs::read(&info).ok()?;
+    if bytes.starts_with(b"bplist") {
+        let plist = app_dir.join("Contents/Info");
+        return output("defaults", &["read", &plist.to_string_lossy(), "CFBundleIdentifier"])
+            .map(|s| s.trim().to_string());
+    }
+    plist_id(&String::from_utf8_lossy(&bytes)).map(str::to_string)
+}
+
+/// Ścieżka `.app` do pominięcia: zamontowany obraz (`/Volumes`), kosz, katalog pobrań AppManagera, `.app`
+/// zagnieżdżona w innej `.app` (pomocnicze).
+fn mac_skip(p: &Path, home: Option<&Path>, cache: &Path) -> bool {
+    p.starts_with("/Volumes")
+        || p.starts_with(cache)
+        || home.is_some_and(|h| p.starts_with(h.join(".Trash")))
+        || p.ancestors().skip(1).any(|a| a.extension().is_some_and(|x| x == "app"))
+}
+
+/// `.app` tej aplikacji spoza miejsca instalacji AppManagera, rozpoznana po identyfikatorze: Spotlight
+/// (`mdfind`), a bez indeksu – katalogi programów, pobrane i pulpit. Pierwszeństwo: bieżący identyfikator,
+/// katalogi programów, nowsza wersja. Z bieżącym identyfikatorem aktualizacja podmienia tę `.app` na miejscu;
+/// pod dawnym (VizRS Live) nowa wersja staje obok.
+fn foreign_app(app: &App) -> Option<Installed> {
+    let h = home();
+    let cache = cache_dir();
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for id in app.mac_ids {
+        if let Some(found) = output("mdfind", &[&format!("kMDItemCFBundleIdentifier == '{id}'")]) {
+            paths.extend(found.lines().take(50).map(PathBuf::from));
+        }
+    }
+    let mut dirs = mac_dirs();
+    if let Some(h) = &h {
+        dirs.extend([h.join("Downloads"), h.join("Desktop")]);
+    }
+    for d in &dirs {
+        let Ok(rd) = std::fs::read_dir(d) else { continue };
+        paths.extend(
+            rd.flatten()
+                .take(2000)
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "app")),
+        );
+    }
+    paths.sort();
+    paths.dedup();
+    let mut found: Vec<(usize, u8, Option<Version>, PathBuf)> = paths
+        .into_iter()
+        .filter(|p| p.is_dir() && !mac_skip(p, h.as_deref(), &cache))
+        .filter_map(|p| {
+            let id = bundle_id(&p)?;
+            let idx = app.mac_ids.iter().position(|x| *x == id)?;
+            let rank = u8::from(!mac_dirs().iter().any(|d| p.parent() == Some(d.as_path())));
+            Some((idx, rank, mac_version(&p), p))
+        })
+        .collect();
+    found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then_with(|| b.2.cmp(&a.2)));
+    let (idx, _, version, path) = found.into_iter().next()?;
+    Some(Installed {
+        version,
+        how: tf(".app spoza AppManagera: {path}", &[("path", &tilde(&path))]),
+        user: !path.starts_with("/Applications"),
+        path: Some(path),
+        kind: Some(Kind::Dmg),
+        foreign: idx == 0,
+        outdated: false,
+        legacy: (idx > 0).then(|| app.mac_ids[idx].to_string()),
+    })
 }
 
 // ---------- działa? ----------
@@ -428,7 +721,7 @@ pub fn running(app: &App, p: &Platform) -> bool {
     match p.os {
         Os::Windows => output("tasklist", &["/FI", &format!("IMAGENAME eq {}", app.win_exe), "/NH"])
             .is_some_and(|t| t.to_ascii_lowercase().contains(&app.win_exe.to_ascii_lowercase())),
-        _ => Command::new("pgrep")
+        _ => cmd("pgrep")
             .args(["-x", app.process])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -439,7 +732,7 @@ pub fn running(app: &App, p: &Platform) -> bool {
 
 // ---------- instalacja ----------
 
-fn run(cmd: &mut Command) -> Result<(), String> {
+pub(crate) fn run(cmd: &mut Command) -> Result<(), String> {
     run_code(cmd).map_err(|(_, e)| e)
 }
 
@@ -479,6 +772,8 @@ fn run_code(cmd: &mut Command) -> Result<(), (Option<i32>, String)> {
     ))
 }
 
+// paczka (rodzaj, plik, wersja), miejsce (system, zakres, katalog roboczy) i pakiet zastępowany – bez sztucznej struktury
+#[allow(clippy::too_many_arguments)]
 pub fn install(
     app: &App,
     p: &Platform,
@@ -487,28 +782,67 @@ pub fn install(
     file: &Path,
     version: &Version,
     work: &Path,
+    replace: Option<&str>,
 ) -> Result<(), String> {
     let f = file.to_str().ok_or_else(|| t("ścieżka paczki nie jest UTF-8"))?;
+    // pakiet pod dawną nazwą (`.deb` / `.rpm`) – usuwany razem z instalacją bieżącego, jedno okno hasła
+    let old = replace.filter(|o| pkg_name_ok(o) && matches!(kind, Kind::Deb | Kind::Rpm));
     match kind {
-        Kind::Deb => run(Command::new("pkexec").args(["apt-get", "install", "-y", "--allow-downgrades", f])),
-        Kind::Rpm => match p.pkg {
+        // apt-get: „nazwa-” usuwa pakiet w tej samej transakcji (także gdy oba mają te same pliki)
+        Kind::Deb => run(cmd("pkexec")
+            .args(["apt-get", "install", "-y", "--allow-downgrades", f])
+            .args(old.map(|o| format!("{o}-")))),
+        Kind::Rpm => {
             // paczki pakietu nie są podpisane kluczem RPM
-            LinuxPkg::Zypper => {
-                run(Command::new("pkexec").args(["zypper", "--non-interactive", "install", "--allow-unsigned-rpm", f]))
+            let (install, remove) = match p.pkg {
+                LinuxPkg::Zypper => (
+                    "zypper --non-interactive install --allow-unsigned-rpm \"$1\"",
+                    "zypper --non-interactive remove \"$2\"",
+                ),
+                _ => ("dnf install -y --nogpgcheck \"$1\"", "dnf remove -y \"$2\""),
+            };
+            match old {
+                // skrypt stały, dane wyłącznie jako argumenty pozycyjne
+                Some(o) => run(cmd("pkexec").args(["sh", "-c", &format!("set -e\n{install}\n{remove}"), "sh", f, o])),
+                None => match p.pkg {
+                    LinuxPkg::Zypper => {
+                        run(cmd("pkexec").args(["zypper", "--non-interactive", "install", "--allow-unsigned-rpm", f]))
+                    }
+                    _ => run(cmd("pkexec").args(["dnf", "install", "-y", "--nogpgcheck", f])),
+                },
             }
-            _ => run(Command::new("pkexec").args(["dnf", "install", "-y", "--nogpgcheck", f])),
-        },
+        }
         Kind::AppImage if scope == Scope::User => install_appimage_user(app, file, version),
         Kind::AppImage => install_appimage(app, f, version, work),
         // dla wszystkich – instalatory proszą o zgodę administratora (UAC), dla mnie – bez podnoszenia uprawnień
         Kind::InnoSetup if scope == Scope::User => {
-            run(Command::new(f).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]))
+            run(cmd(f).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]))
         }
         Kind::InnoSetup => run_elevated(f, &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS"]),
-        Kind::Msi => run(Command::new("msiexec").args(["/i", f, "/passive", "/norestart", "ALLUSERS=1"])),
-        Kind::Nsis if scope == Scope::User => run(Command::new(f).arg("/S")),
+        Kind::Msi => run(cmd("msiexec").args(["/i", f, "/quiet", "/norestart", "ALLUSERS=1"])),
+        Kind::Nsis if scope == Scope::User => run(cmd(f).arg("/S")),
         Kind::Nsis => run_elevated(f, &["/S"]),
-        Kind::Dmg => install_dmg(app, f, scope, work),
+        Kind::Dmg => {
+            let base = match scope {
+                Scope::User => home().ok_or_else(|| t("brak katalogu domowego"))?.join("Applications"),
+                Scope::System => PathBuf::from("/Applications"),
+            };
+            std::fs::create_dir_all(&base).map_err(|e| format!("{}: {e}", base.display()))?;
+            install_dmg(app.mac_app, f, &base.join(app.mac_app), scope == Scope::System, work)
+        }
+    }
+}
+
+/// Aktualizacja na miejscu instalacji spoza AppManagera: AppImage (podmiana pliku) albo `.app` z bieżącym
+/// identyfikatorem (zawartość obrazu `.dmg` do tej samej ścieżki, także przemianowanej).
+pub fn replace_in_place(app: &App, kind: Kind, dst: &Path, file: &Path, work: &Path) -> Result<(), String> {
+    match kind {
+        Kind::AppImage => replace_executable(dst, file),
+        Kind::Dmg => {
+            let f = file.to_str().ok_or_else(|| t("ścieżka paczki nie jest UTF-8"))?;
+            install_dmg(app.mac_app, f, dst, true, work)
+        }
+        _ => Err(tf("{kind} nie aktualizuje się na miejscu", &[("kind", &kind.label())])),
     }
 }
 
@@ -518,10 +852,10 @@ fn run_elevated(file: &str, args: &[&str]) -> Result<(), String> {
     let q = |s: &str| format!("'{}'", s.replace('\'', "''"));
     let list = args.iter().map(|a| q(a)).collect::<Vec<_>>().join(",");
     let script = format!(
-        "$ErrorActionPreference='Stop'; try {{ $p = Start-Process -FilePath {} -ArgumentList {list} -Verb RunAs -Wait -PassThru; exit $p.ExitCode }} catch {{ Write-Error $_; exit 1223 }}",
+        "$ErrorActionPreference='Stop'; try {{ $p = Start-Process -FilePath {} -ArgumentList {list} -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ Write-Error $_; exit 1223 }}",
         q(file)
     );
-    match run_code(Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script])) {
+    match run_code(cmd("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script])) {
         Err((Some(1223), _)) => Err(t("instalacja anulowana albo bez zgody administratora")),
         r => r.map_err(|(_, e)| e),
     }
@@ -550,7 +884,7 @@ install -Dm644 "$3" "/opt/vizrs/$2.version"
 install -Dm644 "$4" "/usr/share/applications/$2.desktop"
 install -Dm644 "$5" "/usr/share/icons/hicolor/128x128/apps/$2.png"
 command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true"#;
-    run(Command::new("pkexec")
+    run(cmd("pkexec")
         .args(["sh", "-c", script, "sh", file, app.id])
         .arg(&ver)
         .arg(&desktop)
@@ -598,7 +932,7 @@ fn install_appimage_user(app: &App, file: &Path, version: &Version) -> Result<()
         let _ = std::fs::remove_file(&tmp);
         format!("{}: {e}", dst.display())
     })?;
-    let _ = Command::new("update-desktop-database")
+    let _ = cmd("update-desktop-database")
         .arg(&appsdir)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -610,7 +944,10 @@ fn install_appimage_user(app: &App, file: &Path, version: &Version) -> Result<()
 /// inna suma przy nieznanej wersji – jest aktualizacja (jak menedżery AppImage: po sumie, nie po nazwie pliku,
 /// którą Gear Lever zmienia, a podmiana na miejscu zostawia). Zwraca zmieniony opis albo `None` (bez zmian, błąd sieci).
 pub fn check_foreign(app: &App, inst: &Installed, rel: &Release) -> Option<Installed> {
-    let path = inst.path.as_ref().filter(|_| inst.foreign)?;
+    let path = inst
+        .path
+        .as_ref()
+        .filter(|_| inst.foreign && inst.kind == Some(Kind::AppImage))?;
     let (a, b) = app.appimage_name()?;
     let name = format!("{a}{}{b}", rel.version.as_str());
     rel.asset(&name)?;
@@ -627,10 +964,10 @@ pub fn check_foreign(app: &App, inst: &Installed, rel: &Release) -> Option<Insta
     (out != *inst).then_some(out)
 }
 
-/// Aktualizacja AppImage spoza AppManagera na miejscu: ten sam plik (ścieżka z wpisu w menu Gear Lever /
-/// AppImageLauncher zostaje ważna), podmiana atomowa w tym samym katalogu; katalog bez prawa zapisu (np. `/opt`) –
-/// przez `pkexec install`.
-pub fn replace_appimage(dst: &Path, file: &Path) -> Result<(), String> {
+/// Podmiana pliku wykonywalnego na miejscu – AppImage spoza AppManagera (ścieżka z wpisu w menu Gear Lever /
+/// AppImageLauncher zostaje ważna) i sam AppManager z AppImage albo `.tar.gz`: podmiana atomowa w tym samym katalogu
+/// (działający program zachowuje stary plik do końca); katalog bez prawa zapisu (np. `/opt`) – przez `pkexec install`.
+pub fn replace_executable(dst: &Path, file: &Path) -> Result<(), String> {
     // dowiązanie zostaje – podmieniamy plik, na który wskazuje
     let dst = std::fs::canonicalize(dst).map_err(|e| format!("{}: {e}", dst.display()))?;
     let (Some(dir), Some(name)) = (dst.parent(), dst.file_name()) else {
@@ -654,37 +991,32 @@ pub fn replace_appimage(dst: &Path, file: &Path) -> Result<(), String> {
             if e.kind() != std::io::ErrorKind::PermissionDenied {
                 return Err(format!("{}: {e}", dst.display()));
             }
-            run(Command::new("pkexec").args(["install", "-m755"]).arg(file).arg(&dst))
+            run(cmd("pkexec").args(["install", "-m755"]).arg(file).arg(&dst))
         }
     }
 }
 
-fn install_dmg(app: &App, file: &str, scope: Scope, work: &Path) -> Result<(), String> {
+/// `.app` z obrazu `.dmg` do `dst`; bez prawa zapisu i z `admin` – przez okno hasła systemu.
+pub(crate) fn install_dmg(app_name: &str, file: &str, dst: &Path, admin: bool, work: &Path) -> Result<(), String> {
     let mnt = work.join("dmg");
     std::fs::create_dir_all(&mnt).map_err(|e| format!("{}: {e}", mnt.display()))?;
     let m = mnt.to_str().ok_or_else(|| t("ścieżka nie jest UTF-8"))?;
-    run(Command::new("hdiutil").args(["attach", file, "-nobrowse", "-readonly", "-mountpoint", m]))?;
+    run(cmd("hdiutil").args(["attach", file, "-nobrowse", "-readonly", "-mountpoint", m]))?;
     let res = (|| {
-        let src = mnt.join(app.mac_app);
+        let src = mnt.join(app_name);
         if !src.is_dir() {
-            return Err(tf("w obrazie nie ma {app}", &[("app", app.mac_app)]));
+            return Err(tf("w obrazie nie ma {app}", &[("app", app_name)]));
         }
-        let base = match scope {
-            Scope::User => home().ok_or_else(|| t("brak katalogu domowego"))?.join("Applications"),
-            Scope::System => PathBuf::from("/Applications"),
-        };
-        std::fs::create_dir_all(&base).map_err(|e| format!("{}: {e}", base.display()))?;
-        let dst = base.join(app.mac_app);
         let (s, d) = (src.to_string_lossy().into_owned(), dst.to_string_lossy().into_owned());
         // najpierw zwykłe kopiowanie (konto administratora pisze w /Applications), bez uprawnień – okno hasła systemu
         let direct = (|| {
             if dst.exists() {
-                std::fs::remove_dir_all(&dst).map_err(|e| e.to_string())?;
+                std::fs::remove_dir_all(dst).map_err(|e| e.to_string())?;
             }
-            run(Command::new("ditto").args([&s, &d]))
+            run(cmd("ditto").args([&s, &d]))
         })();
-        if direct.is_err() && scope == Scope::System {
-            run(Command::new("osascript").args([
+        if direct.is_err() && admin {
+            run(cmd("osascript").args([
                 "-e",
                 "on run argv",
                 "-e",
@@ -699,7 +1031,7 @@ fn install_dmg(app: &App, file: &str, scope: Scope, work: &Path) -> Result<(), S
         }
         Ok(())
     })();
-    let _ = Command::new("hdiutil").args(["detach", m, "-quiet"]).status();
+    let _ = cmd("hdiutil").args(["detach", m, "-quiet"]).status();
     res
 }
 
@@ -708,7 +1040,7 @@ fn install_dmg(app: &App, file: &str, scope: Scope, work: &Path) -> Result<(), S
 pub fn launch(app: &App, p: &Platform, inst: &Installed) -> Result<(), String> {
     let mut cmd = match (p.os, &inst.path) {
         (Os::Macos, Some(path)) => {
-            let mut c = Command::new("open");
+            let mut c = cmd("open");
             c.arg("-a").arg(path);
             c
         }
@@ -723,12 +1055,12 @@ pub fn launch(app: &App, p: &Platform, inst: &Installed) -> Result<(), String> {
             } else {
                 app.process.to_string()
             };
-            let mut c = Command::new(prog);
+            let mut c = cmd(prog);
             c.args(args);
             c
         }
         (_, Some(path)) => {
-            let mut c = Command::new(path);
+            let mut c = cmd(path);
             c.args(app.args);
             c
         }
@@ -751,7 +1083,7 @@ pub fn launch(app: &App, p: &Platform, inst: &Installed) -> Result<(), String> {
 /// (Windows: okno prosi o uwagę w pasku zadań – robi to interfejs). Tekst idzie jako argument, nie przez powłokę.
 pub fn notify(title: &str, body: &str) {
     let r = if cfg!(target_os = "macos") {
-        Command::new("osascript")
+        cmd("osascript")
             .args([
                 "-e",
                 "on run argv",
@@ -766,7 +1098,7 @@ pub fn notify(title: &str, body: &str) {
             .stderr(Stdio::null())
             .spawn()
     } else if cfg!(target_os = "linux") {
-        Command::new("notify-send")
+        cmd("notify-send")
             .args(["-a", "VizRS AppManager", "-i", "vizrs-appmanager", title, body])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -787,13 +1119,11 @@ pub fn open_url(url: &str) {
         return;
     }
     let r = if cfg!(windows) {
-        Command::new("rundll32")
-            .args(["url.dll,FileProtocolHandler", url])
-            .spawn()
+        cmd("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()
     } else if cfg!(target_os = "macos") {
-        Command::new("open").arg(url).spawn()
+        cmd("open").arg(url).spawn()
     } else {
-        Command::new("xdg-open").arg(url).spawn()
+        cmd("xdg-open").arg(url).spawn()
     };
     if let Ok(mut c) = r {
         std::thread::spawn(move || {
@@ -830,6 +1160,86 @@ mod tests {
         assert_eq!(e[0]["DisplayVersion"], "26.11.16");
         assert_eq!(e[0]["InstallLocation"], "C:\\Program Files\\VizRS\\");
         assert!(e[0][""].ends_with("_is1"));
+    }
+
+    #[test]
+    fn packages_under_other_names() {
+        assert_eq!(
+            parse_dpkg_owner("viz-rs-live: /usr/bin/vizrs-live-desktop\n").as_deref(),
+            Some("viz-rs-live")
+        );
+        // architektura, kilka pakietów, przekierowanie
+        assert_eq!(
+            parse_dpkg_owner("diversion by x from: /usr/bin/a\nvizrs:amd64, inny: /usr/lib/vizrs/vizrs-window\n")
+                .as_deref(),
+            Some("vizrs")
+        );
+        assert_eq!(parse_dpkg_owner("dpkg-query: no path found matching pattern"), None);
+        assert!(pkg_name_ok("viz-rs-live") && pkg_name_ok("lib+x.y"));
+        assert!(!pkg_name_ok("-y") && !pkg_name_ok("a b") && !pkg_name_ok("A") && !pkg_name_ok("a;rm"));
+    }
+
+    #[test]
+    fn windows_install_dirs() {
+        let playout = &crate::catalog::APPS[2];
+        let c = windows_candidates(playout, Some(PathBuf::from("PF")), Some(PathBuf::from("LA")));
+        let has = |p: PathBuf, user: bool, old: bool| c.contains(&(p, user, old));
+        // NSIS z Tauri dla wszystkich i dla użytkownika, dawna nazwa (VizRS Live) z dawnym programem
+        assert!(has(
+            Path::new("PF").join("VizRS CG Playout").join("vizrs-cg-playout.exe"),
+            false,
+            false
+        ));
+        assert!(has(
+            Path::new("LA").join("VizRS Live").join("vizrs-live-desktop.exe"),
+            true,
+            true
+        ));
+        // bieżący program przed dawnym w tym samym katalogu
+        let cur = c.iter().position(|x| {
+            x.0.ends_with("VizRS Live/vizrs-cg-playout.exe") || x.0.ends_with("VizRS Live\\vizrs-cg-playout.exe")
+        });
+        let old = c.iter().position(|x| {
+            x.0.ends_with("VizRS Live/vizrs-live-desktop.exe") || x.0.ends_with("VizRS Live\\vizrs-live-desktop.exe")
+        });
+        assert!(cur < old);
+        // Inno Setup okna Trio: {autopf}\VizRS, przy instalacji dla mnie – %LOCALAPPDATA%\Programs
+        let trio = windows_candidates(&crate::catalog::APPS[0], None, Some(PathBuf::from("LA")));
+        assert!(trio.contains(&(
+            Path::new("LA").join("Programs").join("VizRS").join("vizrs-shell.exe"),
+            true,
+            false
+        )));
+    }
+
+    #[test]
+    fn mac_bundle_ids() {
+        let xml = "<?xml version=\"1.0\"?>\n<plist><dict>\n<key>CFBundleName</key>\n<string>VizRS Live</string>\n<key>CFBundleIdentifier</key>\n  <string>pl.vizrs.Live</string>\n</dict></plist>";
+        assert_eq!(plist_id(xml), Some("pl.vizrs.Live"));
+        assert_eq!(plist_id("<key>CFBundleName</key><string>x</string>"), None);
+        let playout = &crate::catalog::APPS[2];
+        assert_eq!(playout.mac_ids.iter().position(|x| *x == "pl.vizrs.Live"), Some(1));
+        let (h, cache) = (
+            Path::new("/Users/o"),
+            Path::new("/Users/o/Library/Caches/VizRS AppManager"),
+        );
+        assert!(!mac_skip(
+            Path::new("/Users/o/Downloads/VizRS Trio 2.app"),
+            Some(h),
+            cache
+        ));
+        assert!(mac_skip(
+            Path::new("/Volumes/VizRS Trio/VizRS Trio.app"),
+            Some(h),
+            cache
+        ));
+        assert!(mac_skip(Path::new("/Users/o/.Trash/VizRS Trio.app"), Some(h), cache));
+        assert!(mac_skip(&cache.join("vizrs-trio/dmg/VizRS Trio.app"), Some(h), cache));
+        assert!(mac_skip(
+            Path::new("/Applications/X.app/Contents/Helpers/VizRS Trio.app"),
+            Some(h),
+            cache
+        ));
     }
 
     // AppImage i wpisy .desktop – tylko systemy uniksowe (na Windows „/home/…” nie jest ścieżką bezwzględną)
@@ -935,7 +1345,7 @@ mod tests {
         // innej aplikacji nie przypisujemy
         assert!(foreign_appimage(&crate::catalog::APPS[2]).is_none());
         // aktualizacja na miejscu: ten sam plik, nowa zawartość, wykonywalny
-        replace_appimage(&gl, &src).unwrap();
+        replace_executable(&gl, &src).unwrap();
         assert_eq!(std::fs::read(&gl).unwrap(), std::fs::read(&src).unwrap());
         assert_eq!(std::fs::metadata(&gl).unwrap().permissions().mode() & 0o777, 0o755);
         assert_eq!(std::fs::read_dir(gl.parent().unwrap()).unwrap().count(), 1);

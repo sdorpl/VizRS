@@ -231,7 +231,10 @@ Uwagi:
   NSIS instaluje dla wszystkich (Program Files); 26.11.39–26.11.40 instalowały dla użytkownika – tę kopię odinstaluj.
 - **VizRS AppManager** wybiera dla systemu pierwszą paczkę z listy, która jest w wydaniu (Linux: `.deb` albo `.rpm`, potem
   AppImage; Windows: `.msi`, instalator Inno, NSIS; macOS: `.dmg`), sprawdza ją sumą z `SHA256SUMS.txt` i instaluje
-  systemowo (pkexec / UAC / `/Applications`); działającej aplikacji nie podmienia.
+  systemowo (pkexec / UAC / `/Applications`) bez okien instalatora; działającej aplikacji nie podmienia. Rozpoznaje też
+  instalacje spoza siebie i pod dawnymi nazwami (AppImage z Gear Lever, pakiet `viz-rs-live`, „VizRS Live” w
+  Programach i funkcjach, `.app` poza `/Applications`). Od 26.12.3 aktualizuje także siebie z wydań `appmanager-v*`
+  (paczka w formacie, w którym jest zainstalowany, potem ponowne uruchomienie).
 - **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
   uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
 - **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza

@@ -6,6 +6,8 @@
 //! aplikacja jest aktualizowana zaraz po jej zamknięciu (do tego czasu karta czeka, z „Anuluj”).
 //! Na Linuksie operator wybiera format paczki (`.deb` / `.rpm` albo AppImage); wybór jest zapamiętany, a aktualizacja
 //! domyślnie idzie formatem, w którym aplikacja jest zainstalowana.
+//! Samoaktualizacja AppManagera ([`crate::selfupdate`]): pasek nad kartami z nową wersją, instalacja w tle bez okien
+//! instalatora i ponowne uruchomienie.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +21,7 @@ use crate::catalog::{App, Kind, Scope, APPS};
 use crate::lang::{self, t, tf};
 use crate::platform::{Os, Platform};
 use crate::release::{self, Release};
+use crate::selfupdate::{self, Install};
 use crate::settings::Settings;
 use crate::system::{self, Installed};
 use crate::theme::{self, semibold};
@@ -39,6 +42,28 @@ enum Msg {
     /// postęp 0..1 (ujemny – bez znanego postępu), opis kroku, czeka na zamknięcie aplikacji („Anuluj”)
     Progress(usize, f32, String, bool),
     Done(usize, Result<String, String>),
+    /// najnowsze wydanie AppManagera
+    SelfLatest(Result<Release, String>),
+    SelfProgress(f32, String),
+    SelfDone(Result<(), String>),
+}
+
+/// Samoaktualizacja AppManagera.
+struct SelfCard {
+    /// sposób instalacji; `None` – zbudowany ze źródeł albo nieznany (bez samoaktualizacji)
+    install: Option<Install>,
+    latest: Option<Result<Release, String>>,
+    job: Option<(f32, String)>,
+    note: Option<(bool, String)>,
+}
+
+impl SelfCard {
+    fn available(&self) -> Option<&Release> {
+        self.latest
+            .as_ref()
+            .and_then(|r| r.as_ref().ok())
+            .filter(|r| r.version > selfupdate::current_version())
+    }
 }
 
 #[derive(Default)]
@@ -69,6 +94,7 @@ pub struct Manager {
     last_check: Instant,
     /// trwa sprawdzanie zainstalowanych i wydań (po nim – powiadomienia)
     checking: bool,
+    me: SelfCard,
 }
 
 fn texture(ctx: &egui::Context, name: &str, png_bytes: &[u8]) -> TextureHandle {
@@ -110,6 +136,12 @@ impl Manager {
             queue: VecDeque::new(),
             last_check: Instant::now(),
             checking: false,
+            me: SelfCard {
+                install: selfupdate::current(),
+                latest: None,
+                job: None,
+                note: None,
+            },
         };
         m.refresh(&cc.egui_ctx);
         m
@@ -132,7 +164,7 @@ impl Manager {
     }
 
     fn busy(&self) -> bool {
-        self.cards.iter().any(|c| c.job.is_some())
+        self.cards.iter().any(|c| c.job.is_some()) || self.me.job.is_some()
     }
 
     fn refresh(&mut self, ctx: &egui::Context) {
@@ -143,6 +175,17 @@ impl Manager {
         self.last_check = Instant::now();
         self.checking = true;
         self.status = t("Sprawdzam zainstalowane aplikacje i najnowsze wydania…");
+        if self.me.job.is_none() {
+            self.me.latest = None;
+            let (tx, ctx) = (self.tx.clone(), ctx.clone());
+            std::thread::spawn(move || {
+                let _ = tx.send(Msg::SelfLatest(release::latest_tagged(
+                    selfupdate::REPO,
+                    selfupdate::TAG_PREFIX,
+                )));
+                ctx.request_repaint();
+            });
+        }
         for (i, card) in self.cards.iter_mut().enumerate() {
             if card.job.is_some() {
                 continue;
@@ -218,12 +261,20 @@ impl Manager {
             return;
         };
         let scope = self.scope();
-        // AppImage spoza AppManagera (Gear Lever, AppImageLauncher, pobrany ręcznie) – podmiana tego pliku na miejscu
-        let in_place = self.cards[i]
-            .installed
+        let inst = self.cards[i].installed.clone();
+        // AppImage spoza AppManagera (Gear Lever, AppImageLauncher, pobrany ręcznie) albo `.app` przemianowana /
+        // poza /Applications – podmiana na miejscu
+        let in_place = inst
             .as_ref()
-            .filter(|x| x.foreign && kind == Kind::AppImage)
+            .filter(|x| x.foreign && x.kind == Some(kind) && matches!(kind, Kind::AppImage | Kind::Dmg))
             .and_then(|x| x.path.clone());
+        // pakiet .deb / .rpm pod dawną nazwą – zastąpiony w tej samej instalacji
+        let replace = inst
+            .as_ref()
+            .filter(|x| x.kind == Some(kind) && matches!(kind, Kind::Deb | Kind::Rpm))
+            .and_then(|x| x.legacy.clone());
+        // instalacja pod dawną nazwą w innym formacie (Windows, macOS) zostaje obok nowej
+        let left = inst.and_then(|x| x.legacy).filter(|_| replace.is_none());
         let cancel = Arc::new(AtomicBool::new(false));
         let card = &mut self.cards[i];
         card.queued = false;
@@ -283,7 +334,7 @@ impl Manager {
                 })?;
                 if let Some(dst) = &in_place {
                     step(-1.0, tf("Podmieniam {path}…", &[("path", &dst.display().to_string())]));
-                    let r = system::replace_appimage(dst, &file);
+                    let r = system::replace_in_place(app, kind, dst, &file, &work);
                     let _ = std::fs::remove_dir_all(&work);
                     r?;
                     let _ = tx.send(Msg::Detected(
@@ -313,16 +364,86 @@ impl Manager {
                         &[("kind", &kind.label()), ("scope", &scope.label())],
                     ),
                 );
-                let r = system::install(app, &p, kind, scope, &file, &rel.version, &work);
+                let r = system::install(app, &p, kind, scope, &file, &rel.version, &work, replace.as_deref());
                 let _ = std::fs::remove_dir_all(&work);
                 r?;
                 let _ = tx.send(Msg::Detected(i, system::detect(app, &p)));
-                Ok(tf(
-                    "Zainstalowano {app} {v}",
-                    &[("app", app.name), ("v", rel.version.as_str())],
-                ))
+                Ok(match &left {
+                    Some(old) => tf(
+                        "Zainstalowano {app} {v} – dawna instalacja ({old}) zostaje, usuń ją",
+                        &[("app", app.name), ("v", rel.version.as_str()), ("old", old)],
+                    ),
+                    None => tf(
+                        "Zainstalowano {app} {v}",
+                        &[("app", app.name), ("v", rel.version.as_str())],
+                    ),
+                })
             })();
             let _ = tx.send(Msg::Done(i, res));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Samoaktualizacja: pobranie paczki w formacie instalacji AppManagera, suma SHA-256, instalacja bez okien
+    /// instalatora; po niej – ponowne uruchomienie (`Msg::SelfDone`).
+    fn start_self(&mut self, ctx: &egui::Context) {
+        if self.busy() {
+            return;
+        }
+        let (Some(p), Some(inst), Some(rel)) = (self.platform, self.me.install.clone(), self.me.available().cloned())
+        else {
+            return;
+        };
+        self.me.note = None;
+        self.me.job = Some((-1.0, t("Przygotowanie…")));
+        let (tx, ctx) = (self.tx.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let step = |f: f32, s: String| {
+                let _ = tx.send(Msg::SelfProgress(f, s));
+                ctx.request_repaint();
+            };
+            let name = inst.asset(rel.version.as_str());
+            let work = system::cache_dir().join("appmanager");
+            let res = (|| -> Result<(), String> {
+                let asset = rel
+                    .asset(&name)
+                    .ok_or_else(|| tf("w wydaniu nie ma pliku {name}", &[("name", &name)]))?;
+                step(-1.0, t("Pobieram sumy kontrolne…"));
+                let sums = release::sums(&rel)?;
+                let want = release::sum_for(&sums, &name)
+                    .ok_or_else(|| tf("{name} nie ma sumy w SHA256SUMS.txt", &[("name", &name)]))?
+                    .to_string();
+                let _ = std::fs::remove_dir_all(&work);
+                std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
+                let file = work.join(&name);
+                release::download(asset, &want, &file, &|got, all| {
+                    step(
+                        got as f32 / all as f32,
+                        tf(
+                            "Pobieram {name} – {got} z {all} MB",
+                            &[
+                                ("name", &name),
+                                ("got", &format!("{:.1}", mb(got))),
+                                ("all", &format!("{:.1}", mb(all))),
+                            ],
+                        ),
+                    );
+                })?;
+                step(
+                    -1.0,
+                    if inst.needs_admin() {
+                        t("Instaluję nową wersję AppManagera – system może zapytać o hasło administratora…")
+                    } else {
+                        t("Instaluję nową wersję AppManagera…")
+                    },
+                );
+                selfupdate::apply(&inst, &p, &file, &work)
+            })();
+            // Windows: paczkę zabiera ukryty pomocnik po zamknięciu AppManagera i sam sprząta
+            if res.is_err() || !matches!(inst, Install::WinSetup { .. } | Install::WinZip(_)) {
+                let _ = std::fs::remove_dir_all(&work);
+            }
+            let _ = tx.send(Msg::SelfDone(res));
             ctx.request_repaint();
         });
     }
@@ -365,6 +486,23 @@ impl Manager {
                 }
                 Msg::Latest(i, r) => self.cards[i].latest = Some(r),
                 Msg::Progress(i, f, s, wait) => self.cards[i].job = Some((f, s, wait)),
+                Msg::SelfLatest(r) => self.me.latest = Some(r),
+                Msg::SelfProgress(f, s) => self.me.job = Some((f, s)),
+                Msg::SelfDone(r) => {
+                    let r = r.and_then(|()| match &self.me.install {
+                        // kończy proces, gdy nowa wersja wystartowała
+                        Some(inst) => selfupdate::restart(inst),
+                        None => Ok(()),
+                    });
+                    self.me.job = None;
+                    if let Err(e) = r {
+                        self.status = format!("VizRS AppManager: {e}");
+                        self.me.note = Some((false, e));
+                    }
+                    if let Some(next) = self.queue.pop_front() {
+                        self.start(ctx, next);
+                    }
+                }
                 Msg::Done(i, r) => {
                     let c = &mut self.cards[i];
                     c.job = None;
@@ -383,9 +521,10 @@ impl Manager {
                 }
             }
         }
-        if self.checking && self.cards.iter().all(|c| c.detected && c.latest.is_some()) {
+        if self.checking && self.me.latest.is_some() && self.cards.iter().all(|c| c.detected && c.latest.is_some()) {
             self.checking = false;
-            let upd = self.cards.iter().filter(|c| update_available(c)).count();
+            let upd =
+                self.cards.iter().filter(|c| update_available(c)).count() + usize::from(self.me.available().is_some());
             self.status = match upd {
                 0 => t("Brak aktualizacji."),
                 1 => t("Jest 1 aktualizacja."),
@@ -449,6 +588,13 @@ impl Manager {
                 self.settings.notified.insert(APPS[i].id.to_string(), v);
             }
         }
+        if let Some(rel) = self.me.available() {
+            let v = rel.version.as_str().to_string();
+            if self.settings.notified.get("vizrs-appmanager") != Some(&v) {
+                fresh.push(format!("VizRS AppManager {v}"));
+                self.settings.notified.insert("vizrs-appmanager".into(), v);
+            }
+        }
         if fresh.is_empty() {
             return;
         }
@@ -460,6 +606,83 @@ impl Manager {
             egui::UserAttentionType::Informational,
         ));
         let _ = self.settings.save();
+    }
+}
+
+impl Manager {
+    /// Pasek samoaktualizacji pod paskiem górnym: nowa wersja AppManagera, postęp albo błąd.
+    fn self_ui(&mut self, root: &mut egui::Ui, ctx: &egui::Context) {
+        let new = self.me.available().map(|r| (r.version.as_str().to_string(), r.clone()));
+        if new.is_none() && self.me.job.is_none() && self.me.note.is_none() {
+            return;
+        }
+        let mut go = false;
+        egui::Panel::top("selfupdate")
+            .frame(
+                Frame::new()
+                    .fill(theme::INFO_BG)
+                    .inner_margin(Margin::symmetric(16, 8))
+                    .stroke(Stroke::new(1.0, theme::LINE)),
+            )
+            .show(root, |ui| {
+                if let Some((f, label)) = &self.me.job {
+                    let bar = if *f >= 0.0 {
+                        egui::ProgressBar::new(*f)
+                    } else {
+                        egui::ProgressBar::new(0.0).animate(true)
+                    };
+                    ui.add(bar.fill(theme::ACC).desired_height(6.0).corner_radius(CornerRadius::same(3)));
+                    ui.label(RichText::new(label).size(12.0).color(theme::TEXT2));
+                    return;
+                }
+                ui.horizontal(|ui| {
+                    if let Some((v, rel)) = &new {
+                        ui.label(
+                            RichText::new(tf(
+                                "Nowa wersja VizRS AppManager {new} (masz {cur})",
+                                &[("new", v), ("cur", env!("CARGO_PKG_VERSION"))],
+                            ))
+                            .size(13.0)
+                            .color(theme::TEXT),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| match &self.me.install {
+                            Some(inst) => {
+                                let name = inst.asset(v);
+                                let ok = rel.asset(&name).is_some();
+                                let tip = if !ok {
+                                    tf("w wydaniu nie ma pliku {name}", &[("name", &name)])
+                                } else if inst.needs_admin() {
+                                    t("Pobranie, sprawdzenie sumą SHA-256 i instalacja w tle (system może zapytać o hasło administratora), potem ponowne uruchomienie")
+                                } else {
+                                    t("Pobranie, sprawdzenie sumą SHA-256 i instalacja w tle, potem ponowne uruchomienie")
+                                };
+                                if ui
+                                    .add_enabled(ok && !self.busy(), primary(&t("Aktualizuj i uruchom ponownie")))
+                                    .on_hover_text(tip)
+                                    .clicked()
+                                {
+                                    go = true;
+                                }
+                            }
+                            None => {
+                                ui.label(
+                                    RichText::new(t("zbudowany ze źródeł – zaktualizuj ręcznie"))
+                                        .size(12.0)
+                                        .color(theme::DIM),
+                                );
+                            }
+                        });
+                    } else if let Some((_, e)) = &self.me.note {
+                        ui.label(RichText::new(format!("VizRS AppManager: {e}")).size(12.0).color(theme::ACC_HI));
+                    }
+                });
+                if let (Some(_), Some((false, e))) = (&new, &self.me.note) {
+                    ui.label(RichText::new(e).size(12.0).color(theme::ACC_HI));
+                }
+            });
+        if go {
+            self.start_self(ctx);
+        }
     }
 }
 
@@ -602,6 +825,8 @@ impl eframe::App for Manager {
                     });
                 });
             });
+
+        self.self_ui(root, ctx);
 
         egui::Panel::bottom("status")
             .frame(
@@ -883,8 +1108,23 @@ impl Manager {
                     let scope = self.scope();
                     if inst.foreign {
                         row(ui, &t("Aktualizacja"), true,
-                            t("na miejscu – ten sam plik, którego używa menu (np. Gear Lever)"),
+                            if inst.kind == Some(Kind::Dmg) {
+                                t("na miejscu – ta sama ścieżka .app")
+                            } else {
+                                t("na miejscu – ten sam plik, którego używa menu (np. Gear Lever)")
+                            },
                             theme::TEXT2,
+                        );
+                    } else if let Some(old) = &inst.legacy {
+                        let same = pkg.as_ref().is_some_and(|(k, _, _)| Some(*k) == inst.kind)
+                            && matches!(inst.kind, Some(Kind::Deb | Kind::Rpm));
+                        row(ui, &t("Aktualizacja"), true,
+                            if same {
+                                tf("zastąpi pakiet {old} w tej samej instalacji", &[("old", old)])
+                            } else {
+                                tf("dawna nazwa ({old}) – nowa wersja stanie obok, starą usuń", &[("old", old)])
+                            },
+                            theme::ACC_HI,
                         );
                     } else if inst.user != (scope == Scope::User) {
                         row(ui, &t("Uwaga"), true,
@@ -961,10 +1201,13 @@ impl Manager {
                             _ => None,
                         };
                         if let Some(l) = label {
-                            let tip = if c.installed.as_ref().is_some_and(|x| x.foreign)
+                            let foreign = c.installed.as_ref().filter(|x| x.foreign).and_then(|x| x.kind);
+                            let tip = if foreign == Some(Kind::AppImage)
                                 && pkg.as_ref().is_some_and(|(k, _, _)| *k == Kind::AppImage)
                             {
                                 t("Pobranie AppImage, sprawdzenie sumą SHA-256 i podmiana pliku na miejscu – wpis w menu zostaje")
+                            } else if foreign == Some(Kind::Dmg) {
+                                t("Pobranie obrazu .dmg, sprawdzenie sumą SHA-256 i podmiana tej .app na miejscu")
                             } else {
                                 t("Pobranie paczki dla tego systemu, sprawdzenie sumą SHA-256 i instalacja")
                             };

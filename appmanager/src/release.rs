@@ -46,11 +46,30 @@ fn safe_name(n: &str) -> bool {
 /// Odpowiedź `GET /repos/{repo}/releases/latest`.
 pub fn parse_release(json: &str, repo: &str) -> Result<Release, String> {
     let v: Value = serde_json::from_str(json).map_err(|e| tf("odpowiedź GitHuba: {e}", &[("e", &e.to_string())]))?;
+    release_from(&v, repo, "")
+}
+
+/// Lista `GET /repos/{repo}/releases` (od najnowszego): pierwsze wydanie bez szkicu i wydania wstępnego ze znacznikiem
+/// `<prefix><wersja>` – centrum wydaje pod znacznikami `appmanager-v…` (obok mogą kiedyś stanąć inne).
+pub fn parse_tagged(json: &str, repo: &str, prefix: &str) -> Result<Release, String> {
+    let v: Value = serde_json::from_str(json).map_err(|e| tf("odpowiedź GitHuba: {e}", &[("e", &e.to_string())]))?;
+    v.as_array()
+        .map(|a| a.as_slice())
+        .unwrap_or(&[])
+        .iter()
+        .take(100)
+        .filter(|r| r["draft"].as_bool() != Some(true) && r["prerelease"].as_bool() != Some(true))
+        .find(|r| r["tag_name"].as_str().is_some_and(|tag| tag.starts_with(prefix)))
+        .ok_or_else(|| tf("brak wydania {prefix}…", &[("prefix", prefix)]))
+        .and_then(|r| release_from(r, repo, prefix))
+}
+
+fn release_from(v: &Value, repo: &str, prefix: &str) -> Result<Release, String> {
     if v["draft"].as_bool() == Some(true) {
         return Err(t("wydanie jest szkicem"));
     }
     let tag = v["tag_name"].as_str().ok_or_else(|| t("wydanie bez znacznika"))?;
-    let version = Version::parse(tag).ok_or_else(|| {
+    let version = tag.strip_prefix(prefix).and_then(Version::parse).ok_or_else(|| {
         tf(
             "nieznany znacznik wydania: {tag}",
             &[("tag", &tag.chars().take(40).collect::<String>())],
@@ -139,6 +158,15 @@ fn get_text(url: &str, limit: u64) -> Result<String, String> {
 pub fn latest(repo: &str) -> Result<Release, String> {
     let json = get_text(&format!("https://api.github.com/repos/{repo}/releases/latest"), MAX_API)?;
     parse_release(&json, repo)
+}
+
+/// Najnowsze wydanie repozytorium ze znacznikiem `<prefix><wersja>` (bez wstępnych).
+pub fn latest_tagged(repo: &str, prefix: &str) -> Result<Release, String> {
+    let json = get_text(
+        &format!("https://api.github.com/repos/{repo}/releases?per_page=30"),
+        MAX_API * 4,
+    )?;
+    parse_tagged(&json, repo, prefix)
 }
 
 pub fn sums(rel: &Release) -> Result<Vec<(String, String)>, String> {
@@ -237,6 +265,24 @@ mod tests {
     }
 
     #[test]
+    fn reads_tagged_release_from_list() {
+        let hub = "sdorpl/VizRS";
+        let url = "https://github.com/sdorpl/VizRS/releases/download/appmanager-v26.12.3/SHA256SUMS.txt";
+        let list = format!(
+            r#"[{{"tag_name":"appmanager-v26.12.4-rc1","prerelease":true,"assets":[]}},
+               {{"tag_name":"inne-v9.0","assets":[]}},
+               {{"tag_name":"appmanager-v26.12.3","published_at":"2026-12-02T10:00:00Z",
+                 "assets":[{{"name":"SHA256SUMS.txt","size":9,"browser_download_url":"{url}"}}]}},
+               {{"tag_name":"appmanager-v26.12.2","assets":[]}}]"#
+        );
+        let r = parse_tagged(&list, hub, "appmanager-v").unwrap();
+        assert_eq!(r.version.as_str(), "26.12.3");
+        assert_eq!(r.assets.len(), 1);
+        assert!(parse_tagged("[]", hub, "appmanager-v").is_err());
+        assert!(parse_tagged(r#"[{"tag_name":"appmanager-vX"}]"#, hub, "appmanager-v").is_err());
+    }
+
+    #[test]
     fn reads_sums() {
         let h = "a".repeat(64);
         let text = format!(
@@ -285,6 +331,66 @@ mod network {
         let e = download(asset, &bad, &f, &|_, _| {}).unwrap_err();
         assert!(e.contains("SHA-256"), "{e}");
         assert!(!f.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Wydanie AppManagera w centrum ma paczkę dla każdego sposobu instalacji (samoaktualizacja).
+    #[test]
+    #[ignore]
+    fn appmanager_release_has_every_package() {
+        use crate::selfupdate::{Install, REPO, TAG_PREFIX};
+        let rel = latest_tagged(REPO, TAG_PREFIX).unwrap();
+        let v = rel.version.as_str();
+        let s = sums(&rel).unwrap();
+        let p = std::path::PathBuf::new;
+        for inst in [
+            Install::AppImage(p()),
+            Install::Deb,
+            Install::Rpm,
+            Install::Tar(p()),
+            Install::WinSetup { exe: p(), user: true },
+            Install::WinZip(p()),
+            Install::MacApp(p()),
+        ] {
+            let name = inst.asset(v);
+            assert!(rel.asset(&name).is_some() && sum_for(&s, &name).is_some(), "{name}");
+        }
+    }
+
+    /// Samoaktualizacja z archiwum `.tar.gz` na Linuksie: pobranie, suma, rozpakowanie i podmiana programu na miejscu.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn self_update_from_tar() {
+        use crate::selfupdate::{apply, Install, REPO, TAG_PREFIX};
+        let rel = latest_tagged(REPO, TAG_PREFIX).unwrap();
+        let dir = std::env::temp_dir().join(format!("vizrs-am-self-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("work")).unwrap();
+        let exe = dir.join("vizrs-appmanager");
+        std::fs::write(&exe, "#!/bin/sh\necho stara\n").unwrap();
+        let inst = Install::Tar(exe.clone());
+        let name = inst.asset(rel.version.as_str());
+        let s = sums(&rel).unwrap();
+        let file = dir.join("work").join(&name);
+        download(
+            rel.asset(&name).unwrap(),
+            sum_for(&s, &name).unwrap(),
+            &file,
+            &|_, _| {},
+        )
+        .unwrap();
+        let p = Platform {
+            os: Os::Linux,
+            arch: Arch::X86_64,
+            pkg: LinuxPkg::Apt,
+        };
+        apply(&inst, &p, &file, &dir.join("work")).unwrap();
+        let out = std::process::Command::new(&exe).arg("--version").output().unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            format!("vizrs-appmanager {}", rel.version.as_str())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

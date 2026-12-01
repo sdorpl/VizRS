@@ -14,6 +14,7 @@ mod catalog;
 mod lang;
 mod platform;
 mod release;
+mod selfupdate;
 mod settings;
 mod sha256;
 mod system;

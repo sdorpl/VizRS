@@ -108,12 +108,20 @@ pub struct App {
     pub deb: Option<&'static str>,
     /// nazwa pakietu `.rpm`
     pub rpm: Option<&'static str>,
+    /// dawne nazwy pakietów `.deb` / `.rpm` (okno panelu jako VizRS Live: `viz-rs-live`) – wykrywane, a przy
+    /// aktualizacji usuwane w tej samej transakcji co instalacja pakietu pod bieżącą nazwą
+    pub old_pkgs: &'static [&'static str],
+    /// identyfikatory `.app` (`CFBundleIdentifier` z `tauri.conf.json` aplikacji): bieżący, potem dawne –
+    /// rozpoznanie `.app` przemianowanej albo poza `/Applications`
+    pub mac_ids: &'static [&'static str],
     /// nazwa `.app` w obrazie `.dmg` i w `/Applications`
     pub mac_app: &'static str,
     /// początek `DisplayName` w rejestrze Windows (Programy i funkcje)
     pub win_name: &'static str,
     /// plik programu w katalogu instalacji Windows
     pub win_exe: &'static str,
+    /// dawne pliki programu na Windows (VizRS Live: `vizrs-live-desktop.exe`)
+    pub old_exes: &'static [&'static str],
     /// program na Linuksie po instalacji z `.deb` / `.rpm` i jego argumenty
     pub linux_cmd: &'static [&'static str],
     /// argumenty przy uruchomieniu (Windows, AppImage)
@@ -142,9 +150,12 @@ pub const APPS: &[App] = &[
         ],
         deb: Some("vizrs"),
         rpm: Some("vizrs"),
+        old_pkgs: &[],
+        mac_ids: &["pl.vizrs.Trio"],
         mac_app: "VizRS Trio.app",
         win_name: "VizRS Trio",
         win_exe: "vizrs-shell.exe",
+        old_exes: &[],
         linux_cmd: &["/usr/lib/vizrs/vizrs-window", "trio"],
         args: &["trio"],
         process: "vizrs-shell",
@@ -169,9 +180,12 @@ pub const APPS: &[App] = &[
         ],
         deb: Some("viz-rs-cg-artist"),
         rpm: Some("viz-rs-cg-artist"),
+        old_pkgs: &[],
+        mac_ids: &["pl.vizrs.CgArtist"],
         mac_app: "VizRS CG Artist.app",
         win_name: "VizRS CG Artist",
         win_exe: "vizrs-cg-artist.exe",
+        old_exes: &[],
         linux_cmd: &["/usr/bin/vizrs-cg-artist"],
         args: &[],
         process: "vizrs-cg-artist",
@@ -195,9 +209,13 @@ pub const APPS: &[App] = &[
         ],
         deb: Some("viz-rs-cg-playout"),
         rpm: Some("viz-rs-cg-playout"),
+        // VizRS Live (do 2026-11-15 osobne repo; paczki z bundlera Tauri: nazwa z productName „VizRS Live”)
+        old_pkgs: &["viz-rs-live"],
+        mac_ids: &["pl.vizrs.CgPlayout", "pl.vizrs.Live"],
         mac_app: "VizRS CG Playout.app",
         win_name: "VizRS CG Playout",
         win_exe: "vizrs-cg-playout.exe",
+        old_exes: &["vizrs-live-desktop.exe"],
         linux_cmd: &["/usr/bin/vizrs-cg-playout"],
         args: &[],
         process: "vizrs-cg-playout",
@@ -355,6 +373,10 @@ mod tests {
                         .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
             );
             assert!(a.mac_app.ends_with(".app") && !a.mac_app.contains('/'));
+            // identyfikatory i nazwy idą jako argumenty `mdfind` / `apt-get` – bez cudzysłowów i spacji
+            assert!(!a.mac_ids.is_empty());
+            let safe = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-.+".contains(&b));
+            assert!(a.mac_ids.iter().chain(a.old_pkgs).all(|s| safe(s)), "{}", a.id);
         }
     }
 
