@@ -45,6 +45,13 @@ pub enum Install {
     MacApp(PathBuf),
 }
 
+/// Architektura w nazwie obrazu `.dmg` AppManagera (ta, na którą zbudowano program): Apple Silicon albo Intel.
+const MAC_ARCH: &str = if cfg!(target_arch = "aarch64") {
+    "arm64"
+} else {
+    "x86_64"
+};
+
 impl Install {
     /// Plik w wydaniu dla wersji `v`.
     pub fn asset(&self, v: &str) -> String {
@@ -55,7 +62,7 @@ impl Install {
             Install::Tar(_) => format!("VizRS-AppManager-{v}-linux-x86_64.tar.gz"),
             Install::WinSetup { .. } => format!("VizRS-AppManager-{v}-windows-x86_64-setup.exe"),
             Install::WinZip(_) => format!("VizRS-AppManager-{v}-windows-x86_64.zip"),
-            Install::MacApp(_) => format!("VizRS-AppManager-{v}-macos-arm64.dmg"),
+            Install::MacApp(_) => format!("VizRS-AppManager-{v}-macos-{MAC_ARCH}.dmg"),
         }
     }
 
@@ -252,6 +259,11 @@ mod tests {
                 "VizRS-AppManager-26.12.2-windows-x86_64.zip",
                 "VizRS-AppManager-26.12.2-macos-arm64.dmg",
             ]
+            .map(|n| if cfg!(target_arch = "aarch64") {
+                n.to_string()
+            } else {
+                n.replace("macos-arm64", "macos-x86_64")
+            })
         );
         assert!(Install::Deb.needs_admin() && !Install::Tar(PathBuf::new()).needs_admin());
     }

@@ -45,8 +45,8 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   `https://github.com/{repo}/releases/download/{tag}/`, nazwy plików bez ścieżek; `SHA256SUMS.txt` obowiązkowy – bez sumy
   paczki się nie instaluje. Pobieranie liczy SHA-256 w locie (`sha256.rs`), zła suma albo rozmiar = plik usunięty.
 - **Paczka dla systemu** (pierwszeństwo): Linux z apt – `.deb`, potem AppImage; dnf/zypper – `.rpm`, potem AppImage;
-  inny Linux – AppImage; Windows x86_64 – `.msi`, instalator Inno, NSIS; macOS Apple Silicon – `.dmg`. Linux arm64,
-  Windows arm64 i Mac z Intelem – brak paczek okien w pakiecie.
+  inny Linux – AppImage; Windows x86_64 – `.msi`, instalator Inno, NSIS; macOS – `.dmg` (Apple Silicon i, od 26.12.4 AppManagera
+  i 26.12.1 aplikacji, Intel). Linux arm64 i Windows arm64 – brak paczek okien w pakiecie.
 - **Instalacja systemowa** (`system.rs`), tą samą drogą co ręczna (AppManager widzi też aplikacje zainstalowane ręcznie):
   `pkexec apt-get install` / `dnf install --nogpgcheck` / `zypper --allow-unsigned-rpm`; AppImage – jedno okno hasła,
   stały skrypt z argumentami pozycyjnymi: `/opt/vizrs/<id>.AppImage`, `<id>.version`, wpis w menu, ikona; Windows –

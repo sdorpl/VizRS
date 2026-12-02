@@ -102,8 +102,10 @@ pub struct App {
     pub repo: &'static str,
     /// pełna dokumentacja dla użytkownika: (język, ścieżka w repozytorium, gałąź `main`); pierwsza – polska
     pub docs: &'static [(&'static str, &'static str)],
-    /// paczki: rodzaj, wzór nazwy, zakresy instalacji (`SYS`, `USR`, `BOTH`)
+    /// paczki: rodzaj, wzór nazwy, zakresy instalacji (`SYS`, `USR`, `BOTH`); `.dmg` – na Apple Silicon
     pub packages: &'static [(Kind, &'static str, u8)],
+    /// wzór nazwy `.dmg` na Maca z Intelem (od 26.12.1 aplikacji; zakresy jak `.dmg` z `packages`)
+    pub dmg_x64: &'static str,
     /// nazwa pakietu `.deb`
     pub deb: Option<&'static str>,
     /// nazwa pakietu `.rpm`
@@ -148,6 +150,7 @@ pub const APPS: &[App] = &[
             (Kind::InnoSetup, "VizRS-Trio-{v}-windows-x86_64-setup.exe", BOTH),
             (Kind::Dmg, "VizRS-Trio-{v}-macos-arm64.dmg", BOTH),
         ],
+        dmg_x64: "VizRS-Trio-{v}-macos-x86_64.dmg",
         deb: Some("vizrs"),
         rpm: Some("vizrs"),
         old_pkgs: &[],
@@ -178,6 +181,7 @@ pub const APPS: &[App] = &[
             (Kind::Nsis, "VizRS-CG-Artist-{v}-windows-x86_64-setup.exe", USR),
             (Kind::Dmg, "VizRS.CG.Artist_{v}_aarch64.dmg", BOTH),
         ],
+        dmg_x64: "VizRS.CG.Artist_{v}_x64.dmg",
         deb: Some("viz-rs-cg-artist"),
         rpm: Some("viz-rs-cg-artist"),
         old_pkgs: &[],
@@ -207,6 +211,7 @@ pub const APPS: &[App] = &[
             (Kind::Nsis, "VizRS-CG-Playout-{v}-windows-x86_64-setup.exe", SYS),
             (Kind::Dmg, "VizRS-CG-Playout-{v}-macos-arm64.dmg", BOTH),
         ],
+        dmg_x64: "VizRS-CG-Playout-{v}-macos-x86_64.dmg",
         deb: Some("viz-rs-cg-playout"),
         rpm: Some("viz-rs-cg-playout"),
         // VizRS Live (do 2026-11-15 osobne repo; paczki z bundlera Tauri: nazwa z productName „VizRS Live”)
@@ -236,8 +241,9 @@ pub fn kinds_for(p: &Platform, scope: Scope) -> &'static [Kind] {
         (Os::Linux, Arch::X86_64, Scope::User) => &[Kind::AppImage],
         (Os::Windows, Arch::X86_64, Scope::System) => &[Kind::Msi, Kind::InnoSetup, Kind::Nsis],
         (Os::Windows, Arch::X86_64, Scope::User) => &[Kind::InnoSetup, Kind::Nsis],
-        (Os::Macos, Arch::Aarch64, _) => &[Kind::Dmg],
-        // Linux arm64, Windows arm64, Mac z Intelem – pakiet nie wydaje okien na te procesory
+        // Apple Silicon i Intel (Intel – wydania aplikacji od 26.12.1)
+        (Os::Macos, _, _) => &[Kind::Dmg],
+        // Linux arm64, Windows arm64 – pakiet nie wydaje okien na te procesory
         _ => &[],
     }
 }
@@ -257,7 +263,14 @@ impl App {
                 self.packages
                     .iter()
                     .find(|(pk, _, sc)| pk == k && sc & scope.bit() != 0)
-                    .map(|(k, pat, _)| (*k, pat.replace("{v}", v)))
+                    .map(|(k, pat, _)| {
+                        let pat = if *k == Kind::Dmg && p.arch == Arch::X86_64 {
+                            self.dmg_x64
+                        } else {
+                            pat
+                        };
+                        (*k, pat.replace("{v}", v))
+                    })
             })
             .collect()
     }
@@ -429,9 +442,23 @@ mod tests {
             APPS[2].package_for(&mac, Scope::System, "26.11.40").unwrap().1,
             "VizRS-CG-Playout-26.11.40-macos-arm64.dmg"
         );
-        // Mac z Intelem: paczki tylko na Apple Silicon
+        // Mac z Intelem: własny obraz .dmg każdej aplikacji
+        let intel = p(Os::Macos, Arch::X86_64, LinuxPkg::None);
+        let names: Vec<String> = APPS
+            .iter()
+            .map(|a| a.package_for(&intel, Scope::User, "26.12.1").unwrap().1)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "VizRS-Trio-26.12.1-macos-x86_64.dmg",
+                "VizRS.CG.Artist_26.12.1_x64.dmg",
+                "VizRS-CG-Playout-26.12.1-macos-x86_64.dmg",
+            ]
+        );
+        // Linux arm64: okien na ten procesor pakiet nie wydaje
         assert!(trio
-            .package_for(&p(Os::Macos, Arch::X86_64, LinuxPkg::None), Scope::System, "1")
+            .package_for(&p(Os::Linux, Arch::Aarch64, LinuxPkg::Apt), Scope::System, "1")
             .is_none());
     }
 

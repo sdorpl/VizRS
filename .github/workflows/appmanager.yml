@@ -1,5 +1,5 @@
 name: AppManager
-# CI VizRS AppManagera (appmanager/, egui): fmt, clippy, testy i budowa na Linux, Windows i macOS.
+# CI VizRS AppManagera (appmanager/, egui): fmt, clippy, testy i budowa na Linux, Windows i macOS (Apple Silicon i Intel).
 # Reszta centrum to dokumentacja – bramka zasad lokalnie (tools/sync-zasady.sh --check).
 on:
   push:
@@ -19,6 +19,7 @@ jobs:
           - { os: ubuntu-22.04, name: linux-x86_64 }
           - { os: windows-latest, name: windows-x86_64 }
           - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x86_64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:

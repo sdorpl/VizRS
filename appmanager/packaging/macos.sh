@@ -1,5 +1,6 @@
 #!/bin/sh
-# Paczka macOS VizRS AppManagera: „VizRS AppManager.app” w obrazie VizRS-AppManager-<wersja>-macos-arm64.dmg
+# Paczka macOS VizRS AppManagera: „VizRS AppManager.app” w obrazie VizRS-AppManager-<wersja>-macos-<arch>.dmg
+# (<arch> = arm64 na Apple Silicon, x86_64 na Intel – architektura maszyny budującej, jak w src/selfupdate.rs)
 # (podpis ad hoc, bez Apple Developer ID – Gatekeeper pyta przy pierwszym uruchomieniu). Wymaga macOS (sips, iconutil, hdiutil).
 # Użycie: packaging/macos.sh ŚCIEŻKA/vizrs-appmanager WERSJA [katalog-wyjściowy]
 set -e
@@ -45,7 +46,8 @@ codesign --force --sign - --identifier pl.vizrs.AppManager "$APP"
 codesign --verify --deep --strict "$APP"
 "$APP/Contents/MacOS/vizrs-appmanager" --version
 ln -s /Applications "$STAGE/Applications"
-DMG="$OUT/VizRS-AppManager-$VER-macos-arm64.dmg"
+case "$(uname -m)" in arm64) ARCH=arm64 ;; x86_64) ARCH=x86_64 ;; *) echo "macos.sh: nieznana architektura $(uname -m)" >&2; exit 1 ;; esac
+DMG="$OUT/VizRS-AppManager-$VER-macos-$ARCH.dmg"
 rm -f "$DMG"
 # hdiutil na runnerach macOS potrafi zwrócić „Resource temporarily unavailable” – do trzech prób
 for i in 1 2 3; do

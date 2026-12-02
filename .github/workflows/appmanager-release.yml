@@ -6,7 +6,7 @@ name: AppManager – wydanie
 #            VizRS-AppManager-<w>-linux-x86_64.tar.gz
 #            (Ubuntu 22.04 – starsza glibc; .rpm instalowany w kontenerze Fedory)
 #   Windows: VizRS-AppManager-<w>-windows-x86_64-setup.exe (Inno Setup, Menu Start; od 26.11.3), -windows-x86_64.zip (przenośny)
-#   macOS:   VizRS-AppManager-<w>-macos-arm64.dmg („VizRS AppManager.app”, podpis ad hoc)
+#   macOS:   VizRS-AppManager-<w>-macos-arm64.dmg i -macos-x86_64.dmg (Intel) („VizRS AppManager.app”, podpis ad hoc)
 #   SHA256SUMS.txt
 on:
   push:
@@ -42,6 +42,7 @@ jobs:
           - { os: ubuntu-22.04, name: linux-x86_64 }
           - { os: windows-latest, name: windows-x86_64 }
           - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x86_64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -111,5 +112,5 @@ jobs:
             **VizRS AppManager** – instalacja (systemowa), aktualizacja i uruchamianie aplikacji natywnych pakietu VizRS: VizRS Trio, VizRS CG Artist i okna panelu VizRS CG Playout, z ich wydań na GitHubie (paczki sprawdzane sumą SHA-256 z `SHA256SUMS.txt`).
             **Linux:** `sudo apt install ./vizrs-appmanager_*_amd64.deb` (Debian / Ubuntu) albo `sudo dnf install ./vizrs-appmanager-*.x86_64.rpm` (Fedora); bez instalacji – `VizRS-AppManager-*-x86_64.AppImage` (nadaj prawo uruchamiania) albo archiwum `.tar.gz`. Instalacja aplikacji pyta o hasło (pkexec).
             **Windows:** instalator `VizRS-AppManager-*-windows-x86_64-setup.exe` (wpis w Menu Start; domyślnie dla bieżącego użytkownika, bez administratora) albo archiwum przenośne `.zip`; instalacja aplikacji pyta o zgodę administratora (UAC). Bez podpisu – SmartScreen: „Więcej informacji” → „Uruchom mimo to”.
-            **macOS (Apple Silicon):** `.dmg` – przeciągnij „VizRS AppManager” do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”).
+            **macOS:** `-macos-arm64.dmg` (Apple Silicon) albo `-macos-x86_64.dmg` (Intel) – przeciągnij „VizRS AppManager” do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”).
             Plan i decyzje: [PLAN-appmanager.md](https://github.com/sdorpl/VizRS/blob/main/PLAN-appmanager.md).
