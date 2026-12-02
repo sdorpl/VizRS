@@ -130,9 +130,9 @@ Domyślnie działa w pełni lokalnie, bez serwera; może też pracować wprost n
 
 **Składniki**
 
-- **`vizrs-cg-artist`** – jeden program Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) z wbudowanym lokalnym serwerem na `127.0.0.1` (stały port z zakresu 20000–31999), który podaje interfejs i magazyn albo jest pośrednikiem do serwera zdalnego.
+- **`vizrs-cg-artist`** – program Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView); każde okno ma lokalny serwer na `127.0.0.1` (stały port z zakresu 20000–31999), który podaje interfejs i jest pośrednikiem do magazynu lokalnego albo serwera zdalnego. Magazyn lokalny działa w osobnym procesie bez okna (`--store-daemon`), wspólnym dla okien lokalnych.
 - **Okno edytora** (kanwa 1:1, drzewo sceny, właściwości, oś czasu, menu systemowe, skróty) i **okno „Połącz z serwerem”** (do 20 zapisanych serwerów, token albo konto panelu).
-- Jedna instancja: otwarcie pliku `.cgpack` przekazuje go do działającego programu.
+- Osobne instancje (od 26.12.4): każde okno ma własny tryb pracy (lokalnie albo inny serwer), kilka niezależnych okien lokalnych na jednym katalogu danych (blokady scen), wspólny schowek elementów; otwarcie pliku `.cgpack` przekazuje go do działającego okna.
 - Paczki: `.deb`, `.rpm`, AppImage, `.msi`, `.exe`, `.dmg` (bez Dockera).
 
 **Funkcje**

@@ -1,4 +1,4 @@
-<!-- translation-source: README.md db3e1e47af6d -->
+<!-- translation-source: README.md 7cadc10d4162 -->
 [Polski](README.md) · **English**
 
 # VizRS – TV graphics and playout suite
@@ -119,9 +119,9 @@ By default it runs fully locally without a server; it can also work directly aga
 
 **Components**
 
-- **`vizrs-cg-artist`** – single Tauri 2 app (WebKitGTK 4.1 / WebView2 / WKWebView) with an embedded local server on `127.0.0.1` (fixed port in 20000–31999) that serves the UI and store or proxies to a remote server.
+- **`vizrs-cg-artist`** – Tauri 2 app (WebKitGTK 4.1 / WebView2 / WKWebView); each window has a local server on `127.0.0.1` (fixed port in 20000–31999) that serves the UI and proxies to the local store or a remote server. The local store runs in a separate windowless process (`--store-daemon`), shared by local windows.
 - **Editor window** (1:1 canvas, scene tree, properties, timeline, system menus, shortcuts) and **"Connect to server" window** (up to 20 saved servers, token or panel account).
-- Single instance: opening a `.cgpack` file passes it to the running app.
+- Separate instances (since 26.12.4): each window has its own working mode (local or another server), several independent local windows on one data directory (scene locks), shared element clipboard; opening a `.cgpack` file passes it to the running window.
 - Packages: `.deb`, `.rpm`, AppImage, `.msi`, `.exe`, `.dmg` (no Docker).
 
 **Features**
