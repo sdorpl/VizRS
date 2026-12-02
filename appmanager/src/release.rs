@@ -350,9 +350,16 @@ mod network {
             Install::Tar(p()),
             Install::WinSetup { exe: p(), user: true },
             Install::WinZip(p()),
-            Install::MacApp(p()),
         ] {
             let name = inst.asset(v);
+            assert!(rel.asset(&name).is_some() && sum_for(&s, &name).is_some(), "{name}");
+        }
+        // obraz .dmg: Apple Silicon zawsze, Intel od 26.12.4 (nazwa z Install::asset zależy od architektury budowy)
+        let mut macs = vec![format!("VizRS-AppManager-{v}-macos-arm64.dmg")];
+        if rel.version >= crate::version::Version::parse("26.12.4").unwrap() {
+            macs.push(format!("VizRS-AppManager-{v}-macos-x86_64.dmg"));
+        }
+        for name in macs {
             assert!(rel.asset(&name).is_some() && sum_for(&s, &name).is_some(), "{name}");
         }
     }
