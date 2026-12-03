@@ -119,6 +119,10 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   konsoli), `msiexec /quiet` (było `/passive` – pasek postępu), Inno Setup `/VERYSILENT`, NSIS `/S`. Zostaje tylko
   okno uprawnień systemu przy instalacji dla wszystkich (pkexec, UAC, hasło macOS) – instalacja „tylko dla mnie” nie
   pyta o nic (okno panelu CG Playout na Windows ma instalator tylko dla wszystkich).
+- **`.msi` z oknem UAC (po 26.12.4):** od 26.12.3 `msiexec /quiet` szedł bez podniesienia uprawnień, a w trybie
+  `/quiet` msiexec nie pokazuje okna UAC – instalacja CG Artist dla wszystkich (paczka `.msi`) na Windows kończyła się
+  błędem. Teraz `msiexec` przez `Start-Process -Verb RunAs` jak instalatory `.exe`, ścieżka paczki w cudzysłowie
+  (katalog tymczasowy ze spacją); kod 3010 (zalecany restart) = sukces, 1602 = anulowano, 1618 = trwa inna instalacja.
 - **Opis i dokumentacja na karcie:** pod nazwą aplikacji krótki opis (wyciąg z README §2, pole `about` w
   `src/catalog.rs`, przekład w słowniku) i odnośniki „dokumentacja ↗” i „wydania ↗”. Dokumentacja w języku interfejsu
   (pole `docs`): Trio – `docs/INSTRUKCJA-poczatkujacy.md` / `GUIDE-beginner.md` CG System, Artist –

@@ -359,7 +359,7 @@ impl Manager {
                 step(
                     -1.0,
                     tf(
-                        if scope == Scope::System && kind != Kind::Msi {
+                        if scope == Scope::System {
                             "Instaluję ({kind}, {scope}) – system może zapytać o hasło administratora…"
                         } else {
                             "Instaluję ({kind}, {scope})…"

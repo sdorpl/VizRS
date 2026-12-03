@@ -4,7 +4,7 @@
 //! zainstalowanej samodzielnie (i AppManager widzi te zainstalowane ręcznie):
 //! - Linux: `.deb` przez `pkexec apt-get install`, `.rpm` przez `pkexec dnf|zypper install`, AppImage przez
 //!   `pkexec` do `/opt/vizrs/<id>.AppImage` z wpisem w menu i ikoną;
-//! - Windows: instalator okna Trio z `/ALLUSERS` (pyta o zgodę administratora), `.msi` przez `msiexec` dla wszystkich;
+//! - Windows: instalator okna Trio z `/ALLUSERS` i `.msi` przez `msiexec` dla wszystkich (oba z oknem UAC);
 //!   instalator NSIS okna panelu CG Playout ma tylko tryb dla bieżącego użytkownika;
 //! - macOS: `.app` z obrazu `.dmg` do `/Applications` (bez uprawnień – przez okno hasła systemu).
 //!
@@ -819,7 +819,7 @@ pub fn install(
             run(cmd(f).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]))
         }
         Kind::InnoSetup => run_elevated(f, &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS"]),
-        Kind::Msi => run(cmd("msiexec").args(["/i", f, "/quiet", "/norestart", "ALLUSERS=1"])),
+        Kind::Msi => install_msi(f),
         Kind::Nsis if scope == Scope::User => run(cmd(f).arg("/S")),
         Kind::Nsis => run_elevated(f, &["/S"]),
         Kind::Dmg => {
@@ -846,19 +846,49 @@ pub fn replace_in_place(app: &App, kind: Kind, dst: &Path, file: &Path, work: &P
     }
 }
 
+/// Argumenty `msiexec` dla paczki `.msi` (instalacja dla wszystkich, bez okien). Ścieżka w cudzysłowie – `Start-Process`
+/// skleja listę argumentów spacjami, a katalog tymczasowy bywa ze spacją („C:\Users\Jan Kowalski\…”).
+fn msi_args(file: &str) -> [String; 5] {
+    [
+        "/i".into(),
+        format!("\"{file}\""),
+        "/quiet".into(),
+        "/norestart".into(),
+        "ALLUSERS=1".into(),
+    ]
+}
+
+/// `.msi` dla wszystkich: `msiexec /quiet` nie pokazuje okna UAC (w odróżnieniu od dawnego `/passive`), a bez
+/// uprawnień administratora instalacja dla komputera kończy się błędem 1603/1625 – więc przez [`run_elevated`].
+/// 3010 = zainstalowano, ponowne uruchomienie systemu zalecane.
+fn install_msi(file: &str) -> Result<(), String> {
+    let args = msi_args(file);
+    match run_elevated_code("msiexec", &args.iter().map(String::as_str).collect::<Vec<_>>()) {
+        Ok(()) | Err((Some(3010), _)) => Ok(()),
+        Err((Some(1602 | 1223), _)) => Err(t("instalacja anulowana albo bez zgody administratora")),
+        Err((Some(1618), _)) => Err(t("trwa inna instalacja w systemie – spróbuj ponownie, gdy się skończy")),
+        Err((_, e)) => Err(e),
+    }
+}
+
 /// Windows: program z podniesieniem uprawnień (okno UAC) przez `Start-Process -Verb RunAs`, czekanie na koniec
 /// i jego kod. Ścieżka i argumenty to stałe z katalogu albo ścieżka pobrania – w apostrofach PowerShella (`'` → `''`).
 fn run_elevated(file: &str, args: &[&str]) -> Result<(), String> {
+    match run_elevated_code(file, args) {
+        Err((Some(1223), _)) => Err(t("instalacja anulowana albo bez zgody administratora")),
+        r => r.map_err(|(_, e)| e),
+    }
+}
+
+/// [`run_elevated`] z kodem wyjścia programu (np. 3010 `msiexec`).
+fn run_elevated_code(file: &str, args: &[&str]) -> Result<(), (Option<i32>, String)> {
     let q = |s: &str| format!("'{}'", s.replace('\'', "''"));
     let list = args.iter().map(|a| q(a)).collect::<Vec<_>>().join(",");
     let script = format!(
         "$ErrorActionPreference='Stop'; try {{ $p = Start-Process -FilePath {} -ArgumentList {list} -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ Write-Error $_; exit 1223 }}",
         q(file)
     );
-    match run_code(cmd("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script])) {
-        Err((Some(1223), _)) => Err(t("instalacja anulowana albo bez zgody administratora")),
-        r => r.map_err(|(_, e)| e),
-    }
+    run_code(cmd("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script]))
 }
 
 fn install_appimage(app: &App, file: &str, version: &Version, work: &Path) -> Result<(), String> {
@@ -1177,6 +1207,17 @@ mod tests {
         assert_eq!(parse_dpkg_owner("dpkg-query: no path found matching pattern"), None);
         assert!(pkg_name_ok("viz-rs-live") && pkg_name_ok("lib+x.y"));
         assert!(!pkg_name_ok("-y") && !pkg_name_ok("a b") && !pkg_name_ok("A") && !pkg_name_ok("a;rm"));
+    }
+
+    #[test]
+    fn msi_path_quoted_for_start_process() {
+        let a = msi_args(r"C:\Users\Jan Kowalski\AppData\Local\Temp\x\VizRS.CG.Artist_1_x64_en-US.msi");
+        assert_eq!(a[0], "/i");
+        assert_eq!(
+            a[1],
+            r#""C:\Users\Jan Kowalski\AppData\Local\Temp\x\VizRS.CG.Artist_1_x64_en-US.msi""#
+        );
+        assert_eq!(&a[2..], ["/quiet", "/norestart", "ALLUSERS=1"]);
     }
 
     #[test]

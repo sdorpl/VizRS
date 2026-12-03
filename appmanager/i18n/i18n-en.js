@@ -101,6 +101,7 @@ VizRSI18n.add('en', {
   "ścieżka nie jest UTF-8": "the path is not UTF-8",
   "ścieżka paczki nie jest UTF-8": "the package path is not UTF-8",
   "Ten system albo procesor nie jest obsługiwany przez paczki pakietu VizRS.": "This system or processor is not supported by VizRS packages.",
+  "trwa inna instalacja w systemie – spróbuj ponownie, gdy się skończy": "another installation is in progress – try again when it finishes",
   "tylko dla mnie": "just for me",
   "Uruchomiono {app}": "Launched {app}",
   "Usuń z kolejki": "Remove from queue",
