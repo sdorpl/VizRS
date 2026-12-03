@@ -129,6 +129,11 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   więc okna Trio, Artist i panelu uruchomione później mówią tym samym językiem. Bramka `tools/i18n-check.sh` (wyciąg
   bierze `t/tf("…")` z `src/` i wszystkie napisy `src/catalog.rs`; pojedyncze słowo z małej litery i wzorzec bez innego
   tekstu niż `{…}` i nawiasy wyciąg pomija – takich kluczy unikaj).
+- **O programie (po 26.12.4):** przycisk „O programie” w pasku (i F1) otwiera okno z tą samą treścią co „Pomoc → O programie”
+  w oknach Trio, Artist i panelu ([ZASADY.md](ZASADY.md) Z14): logo, nazwa i wersja, rola, `vizrs-appmanager {v}, egui`
+  z systemem i paczką, katalog ustawień (`Dane:`), © VizRS, licencja MIT i `THIRD-PARTY.md`, odnośnik „Wydania na
+  GitHubie”; zamyka OK, Esc albo klik obok. AppManager nie ma paska menu, więc zamiast pozycji menu – przycisk
+  (`ui.rs`, `about_ui`, okno modalne egui w barwach `theme.rs`).
 - **Sumy z nazwami ze spacjami (26.11.4):** `SHA256SUMS.txt` CG Artist do 26.11.14 ma nazwy z bundlera Tauri ze spacjami,
   a pliki w wydaniu – z kropkami (GitHub zamienia spacje); AppManager dopasowuje obie postaci. W CG Artist workflow wydania
   nadaje nazwy z kropkami przed liczeniem sum.

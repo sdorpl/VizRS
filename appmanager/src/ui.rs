@@ -95,6 +95,8 @@ pub struct Manager {
     /// trwa sprawdzanie zainstalowanych i wydań (po nim – powiadomienia)
     checking: bool,
     me: SelfCard,
+    /// otwarte okno „O programie”
+    about: bool,
 }
 
 fn texture(ctx: &egui::Context, name: &str, png_bytes: &[u8]) -> TextureHandle {
@@ -142,6 +144,7 @@ impl Manager {
                 job: None,
                 note: None,
             },
+            about: false,
         };
         m.refresh(&cc.egui_ctx);
         m
@@ -686,6 +689,85 @@ impl Manager {
     }
 }
 
+impl Manager {
+    /// Okno „O programie” – ta sama treść co w pozostałych aplikacjach pakietu (ZASADY.md Z14): nazwa i wersja, rola,
+    /// katalog danych, © VizRS, licencja MIT ze składnikami zewnętrznymi, odnośnik do wydań. Zamyka: OK, Esc, klik obok.
+    fn about_ui(&mut self, ctx: &egui::Context) {
+        let v = env!("CARGO_PKG_VERSION");
+        let data = crate::settings::dir().map_or_else(
+            || t("brak katalogu konfiguracji użytkownika"),
+            |d| d.display().to_string(),
+        );
+        let platform = self
+            .platform
+            .map(|p| p.label())
+            .unwrap_or_else(|| t("system nieobsługiwany"));
+        let modal = egui::Modal::new(egui::Id::unique("o-programie"))
+            .frame(
+                Frame::new()
+                    .fill(theme::PANEL)
+                    .stroke(Stroke::new(1.0, theme::LINE_STRONG))
+                    .corner_radius(CornerRadius::same(theme::R))
+                    .inner_margin(Margin::same(22)),
+            )
+            .show(ctx, |ui| {
+                ui.set_width(420.0);
+                let mut ok = false;
+                ui.vertical_centered(|ui| {
+                    ui.add(egui::Image::new(&self.logo).fit_to_exact_size(Vec2::splat(64.0)));
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("VizRS AppManager")
+                            .font(semibold(18.0))
+                            .color(theme::TEXT),
+                    );
+                    ui.label(
+                        RichText::new(tf("Wersja {v}", &[("v", v)]))
+                            .size(13.0)
+                            .color(theme::TEXT2),
+                    );
+                    ui.add_space(10.0);
+                    for line in [
+                        t("Instalacja, aktualizacje i uruchamianie aplikacji pakietu VizRS"),
+                        tf(
+                            "vizrs-appmanager {v}, egui · {platform}",
+                            &[("v", v), ("platform", &platform)],
+                        ),
+                        tf("Dane: {d}", &[("d", &data)]),
+                    ] {
+                        ui.label(RichText::new(line).size(12.5).color(theme::TEXT2));
+                    }
+                    ui.add_space(10.0);
+                    ui.label(
+                        RichText::new(t("© VizRS · licencja MIT, składniki zewnętrzne: THIRD-PARTY.md"))
+                            .size(12.0)
+                            .color(theme::DIM),
+                    );
+                    ui.horizontal(|ui| {
+                        // wyśrodkowanie dwóch odnośników w wierszu
+                        ui.add_space((ui.available_width() - 260.0).max(0.0) / 2.0);
+                        let repo = selfupdate::REPO;
+                        if ui.link(t("Wydania na GitHubie")).clicked() {
+                            system::open_url(&format!("https://github.com/{repo}/releases"));
+                        }
+                        ui.label(RichText::new("·").color(theme::DIM));
+                        if ui.link("THIRD-PARTY.md").clicked() {
+                            system::open_url(&format!(
+                                "https://github.com/{repo}/blob/main/appmanager/THIRD-PARTY.md"
+                            ));
+                        }
+                    });
+                    ui.add_space(14.0);
+                    ok = ui.add(primary("OK").min_size(Vec2::new(90.0, 32.0))).clicked();
+                });
+                ok
+            });
+        if modal.inner || modal.should_close() {
+            self.about = false;
+        }
+    }
+}
+
 /// Wybór paczki: chciany format, jeśli jest w wydaniu, inaczej pierwsza z listy (paczka systemowa przed AppImage).
 fn pick(opts: &[Pkg], want: Option<Kind>) -> Option<&Pkg> {
     want.and_then(|w| opts.iter().find(|(k, _, _)| *k == w))
@@ -752,6 +834,9 @@ impl eframe::App for Manager {
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = &root.ctx().clone();
         self.pump(ctx);
+        if ctx.input(|i| i.key_pressed(egui::Key::F1)) {
+            self.about = true;
+        }
         if ctx.input(|i| i.key_pressed(egui::Key::F5)) && !self.checking {
             self.refresh(ctx);
         }
@@ -782,6 +867,13 @@ impl eframe::App for Manager {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         self.lang_ui(ui, ctx);
+                        if ui
+                            .add(secondary(&t("O programie")))
+                            .on_hover_text(t("Wersja, katalog ustawień, licencja i wydania (F1)"))
+                            .clicked()
+                        {
+                            self.about = true;
+                        }
                         if ui
                             .add_enabled(!self.checking, secondary(&t("Odśwież")))
                             .on_hover_text(t("Sprawdź ponownie wersje (F5); samo co 6 godzin"))
@@ -922,6 +1014,10 @@ impl eframe::App for Manager {
                     }
                 });
             });
+
+        if self.about {
+            self.about_ui(ctx);
+        }
     }
 }
 

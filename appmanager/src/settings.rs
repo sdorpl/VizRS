@@ -21,7 +21,8 @@ pub struct Settings {
     pub scope: Option<String>,
 }
 
-fn dir() -> Option<PathBuf> {
+/// Katalog ustawień (`VIZRS_CONFIG` albo katalog konfiguracji użytkownika) – też w oknie „O programie”.
+pub fn dir() -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if let Some(p) = env("VIZRS_CONFIG") {
         return Some(p);
