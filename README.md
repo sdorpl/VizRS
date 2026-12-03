@@ -1,385 +1,359 @@
-**Polski** · [English](README.en.md)
+**English** · [Polski](README.pl.md)
 
-# VizRS – pakiet grafiki i playoutu telewizyjnego
+# VizRS – TV graphics and playout suite
 
-**Centrum projektu (hub i wiki) pakietu VizRS.** Tu jest opis całości: co robi każda aplikacja, jak współpracują,
-jakie mają styki, które wersje działają razem i jak wygląda stos produkcyjny – oraz spis całej dokumentacji projektu.
-Kod jest w trzech repozytoriach aplikacji: [VizRS-CG-System](https://github.com/sdorpl/VizRS-CG-System),
-[VizRS-CG-Artist](https://github.com/sdorpl/VizRS-CG-Artist) oraz [VizRS-CG-Playout](https://github.com/sdorpl/VizRS-CG-Playout).
-Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-Live-Playout) zostało wchłonięte do CG Playout (`panel/`) i jest zarchiwizowane.
+**Project hub and wiki for the VizRS suite.** Here you will find an overview of the entire suite: what each application does, how they work together, what interfaces they expose, which versions are compatible, and what the production stack looks like — plus an index of all project documentation.
+The code lives in three application repositories: [VizRS-CG-System](https://github.com/sdorpl/VizRS-CG-System),
+[VizRS-CG-Artist](https://github.com/sdorpl/VizRS-CG-Artist), and [VizRS-CG-Playout](https://github.com/sdorpl/VizRS-CG-Playout).
+The former separate repository [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-Live-Playout) was merged into CG Playout (`panel/`) and is archived.
 
-## Spis dokumentacji projektu
+## Project documentation index
 
-### Pakiet (to repozytorium)
+### Suite (this repository)
 
-| Dokument | Co zawiera |
+| Document | Contents |
 |---|---|
-| [README.md](README.md) (ten plik) | mapa aplikacji (§1), **co robi każda aplikacja** (§2) i aplikacje natywne na Linux, Windows, macOS (§2.4), kto z kim rozmawia (§3), styki w skrócie (§4), wspólny kod (§5), stos technologiczny (§6), stos produkcyjny i porty (§7), słownik (§8), stan połączenia (§9) |
-| [README.en.md](README.en.md) | przekład angielski wstępu, spisu dokumentacji, §1 i §2 (instrukcje użytkownika aplikacji też mają przekłady `README.en.md` i `docs/GUIDE*.en.md`; zasada Z11 w [ZASADY.md](ZASADY.md)) |
-| [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
-| [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
-| [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z13), niezgodności do usunięcia (N1–N8) |
-| [PLAN-i18n.md](PLAN-i18n.md) | **wielojęzyczny interfejs** wszystkich aplikacji (strony i okna): polski jako język źródłowy, słowniki `i18n-<język>.js` (na razie angielski), wykrywanie języka i wybór ręczny, wspólne `i18n.js` i `lang.rs` z CG System, punkty I1–I8 |
-| [PLAN-appmanager.md](PLAN-appmanager.md) | **VizRS AppManager** (`appmanager/`, egui) – instalacja, aktualizacja i uruchamianie okien pakietu z wydań GitHuba; analiza „cały pakiet na egui” i decyzja (tylko AppManager), etapy E1–E5 |
-| [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – propozycja z decyzjami D1–D5, najpierw Tauri 2.13 (K0) |
-| [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) | decyzje D1–D10 i połączenie VizRS Live z CG Playout (zakończone 2026-11-16) – zapis historyczny |
-| [PLAN-REFAKTORYZACJI.md](PLAN-REFAKTORYZACJI.md) | refaktoryzacja pakietu (zakończona, wydana 2026-11-19) – zapis historyczny |
-| [zrzuty/](zrzuty/) | zrzuty ekranów Trio i panelu z wdrożeń |
+| [README.md](README.md) (this file) | application map (§1), **what each application does** (§2) and native apps for Linux, Windows, macOS (§2.4), who talks to whom (§3), interfaces at a glance (§4), shared code (§5), tech stack (§6), production stack and ports (§7), glossary (§8), merge status (§9) |
+| [README.pl.md](README.pl.md) | Polish translation of this file (application user guides are bilingual too: English `README.md` and `docs/GUIDE*.md`, Polish translations `README.pl.md` and `docs/INSTRUKCJA*.md`; rule Z11 in [ZASADY.md](ZASADY.md)) |
+| [STYKI.md](STYKI.md) (in Polish) | all suite interfaces: VizRS protocol, scene formats, Live API, VizRS Bridge, panel API, ErsatzTV, shared code, suite logging; interface change rules |
+| [ZGODNOSC.md](ZGODNOSC.md) (in Polish) | current application releases (images, packages) and minimum neighbor versions |
+| [ZASADY.md](ZASADY.md) (in Polish) | suite-wide rules: where they live and how they change, shared blocks in brief, application-derived rules (Z1–Z13), inconsistencies to remove (N1–N8) |
+| [PLAN-i18n.md](PLAN-i18n.md) (in Polish) | **multilingual interface** across all applications (web pages and windows): Polish as source language, `i18n-<lang>.js` dictionaries (English for now), language detection and manual selection, shared `i18n.js` and `lang.rs` from CG System, items I1–I8 |
+| [PLAN-appmanager.md](PLAN-appmanager.md) (in Polish) | **VizRS AppManager** (`appmanager/`, egui) – installing, updating, and launching suite desktop apps from GitHub releases; "entire suite on egui" analysis and decision (AppManager only), stages E1–E5 |
+| [PLAN-gtk4.md](PLAN-gtk4.md) (in Polish) | suite desktop windows (vizrs-shell, Artist, panel window) on GTK 4 and WebKitGTK 6.0 on Linux – proposal with decisions D1–D5, Tauri 2.13 (K0) first |
+| [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) (in Polish) | decisions D1–D10 and merging VizRS Live with CG Playout (completed 2026-11-16) – historical record |
+| [PLAN-REFAKTORYZACJI.md](PLAN-REFAKTORYZACJI.md) (in Polish) | suite refactoring (completed, released 2026-11-19) – historical record |
+| [zrzuty/](zrzuty/) | Trio and panel screenshots from deployments |
 
-### Dokumentacja aplikacji
+### Application documentation
 
-Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada pakietu: jedno miejsce na każdą informację).
+Behavior details, options, APIs, and guides live in the application repositories (suite rule: one place for each piece of information).
 
 | | [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System) | [VizRS CG Artist](https://github.com/sdorpl/VizRS-CG-Artist) | [VizRS CG Playout](https://github.com/sdorpl/VizRS-CG-Playout) |
 |---|---|---|---|
-| Wprowadzenie | [README](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.en.md)) | [README](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.en.md)) | [README](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.md) ([EN](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.en.md)) |
-| Opis działania i opcje | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15) |
-| API (dostawca) | [API](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) (HTTP, TCP, OSC, webhook), [COMPANION](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md) | – (klient CG System) | [API](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) (Live API, API panelu, most) |
-| Instrukcja użytkownika | [INSTRUKCJA-poczatkujacy](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/INSTRUKCJA-poczatkujacy.md) ([EN](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/GUIDE-beginner.en.md)) | w [DOKUMENTACJI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [INSTRUKCJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/INSTRUKCJA.md) ([EN](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/GUIDE.en.md)) (operator, planista) |
-| Wdrożenie i awarie | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/RUNBOOK.md) | – | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/RUNBOOK.md) |
-| Zmiany | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) | [wydania](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
-| Stan prac i znane braki | [STATUS](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/LUKI.md) |
-| Plany | [docs/plany](https://github.com/sdorpl/VizRS-CG-System/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Artist/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Playout/tree/main/docs/plany) |
-| Wydania (pliki do pobrania) | [releases](https://github.com/sdorpl/VizRS-CG-System/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Playout/releases) |
-| Zasady pracy (ludzie i agenci) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CLAUDE.md), [AGENCI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/AGENCI.md) – źródło zasad pakietu | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CLAUDE.md) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CLAUDE.md) |
-| Mapa plików | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STRUKTURA.md) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STRUKTURA.md) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STRUKTURA.md) |
+| Introduction | [README](https://github.com/sdorpl/VizRS-CG-System/blob/main/README.md) | [README](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/README.md) | [README](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/README.md) |
+| Behavior and options | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md) (in Polish) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) (in Polish) | [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (in Polish) (sidecar §1–§8, panel §9–§15) |
+| API (provider) | [API](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) (in Polish) (HTTP, TCP, OSC, webhook), [COMPANION](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md) (in Polish) | – (CG System client) | [API](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) (in Polish) (Live API, panel API, bridge) |
+| User guide | [GUIDE-beginner](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/GUIDE-beginner.md) | in [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [GUIDE](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/GUIDE.md) (operator, scheduler) |
+| Deployment and troubleshooting | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/RUNBOOK.md) (in Polish) | – | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/RUNBOOK.md) (in Polish) |
+| Changes | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) (older entries in Polish) | [releases](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) (older entries in Polish) |
+| Work status and known gaps | [STATUS](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md) (in Polish), [LUKI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/LUKI.md) (in Polish) | [STATUS](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md) (in Polish), [LUKI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/LUKI.md) (in Polish) | [STATUS](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md) (in Polish), [LUKI](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/LUKI.md) (in Polish) |
+| Plans | [docs/plany](https://github.com/sdorpl/VizRS-CG-System/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Artist/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Playout/tree/main/docs/plany) |
+| Releases (downloads) | [releases](https://github.com/sdorpl/VizRS-CG-System/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Playout/releases) |
+| Working rules (humans and agents) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CLAUDE.md) (in Polish), [AGENCI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/AGENCI.md) (in Polish) – source of suite rules | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CLAUDE.md) (in Polish) | [CLAUDE.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CLAUDE.md) (in Polish) |
+| File map | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STRUKTURA.md) (in Polish) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STRUKTURA.md) (in Polish) | [STRUKTURA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STRUKTURA.md) (in Polish) |
 
-### Jak utrzymywać to repozytorium
+### How to maintain this repository
 
-- **Tu** jest wszystko, co dotyczy więcej niż jednej aplikacji: opis pakietu i każdej aplikacji (README §2), styki (STYKI.md), zgodność wydań (ZGODNOSC.md), stos i porty. Szczegóły jednej aplikacji – tylko w jej repozytorium, tu najwyżej odnośnik.
-- **Po każdym wydaniu aplikacji:** wiersz w ZGODNOSC.md (wersja, data, pliki, nowe minimalne wersje sąsiadów); gdy zmienia się funkcja albo styk – README §1–§2 i STYKI.md.
-- **Nowy dokument w aplikacji** – wiersz w spisie powyżej.
-- **Stan prac (§9 „Stan prac i otwarte plany”)** – poprawiany razem ze `docs/STATUS.md` aplikacji: po wydaniu i po każdej zmianie otwartych planów. Wersje w §9 = wersje w ZGODNOSC.md; data „Stan na” w ZGODNOSC.md = data ostatniego wydania w tabeli.
-- **Plany pakietu** (`PLAN-*.md` w tym repo) mają stan w nagłówku; po zakończeniu – „zakończony” z datą i wersjami wydań, w spisie „zapis historyczny”.
-- Zasady dokumentacji stanu w aplikacjach (jedno źródło stanu planu, STATUS przy wydaniu, plan w innym repo, porządki po scaleniu, numery propozycji) są w bloku B zasad pakietu (`CLAUDE.md`, źródło: VizRS CG System); `tools/check-docs.sh` pilnuje w CI `CHANGELOG.md` i daty `docs/STATUS.md` każdej aplikacji.
+- **Here** goes everything that concerns more than one application: the description of the suite and of each application (README §2), interfaces (STYKI.md), release compatibility (ZGODNOSC.md), stack and ports. Details of a single application live only in its repository; here at most a link.
+- **After each application release:** a row in ZGODNOSC.md (version, date, files, new minimum neighbor versions); when a feature or interface changes – README §1–§2 (with the Polish translation `README.pl.md`) and STYKI.md.
+- **New document in an application** – a row in the index above.
+- **Work status (§9 "Work status and open plans")** – updated together with the application's `docs/STATUS.md`: after a release and after every change of open plans. Versions in §9 = versions in ZGODNOSC.md; the "Stan na" date in ZGODNOSC.md = date of the latest release in the table.
+- **Suite plans** (`PLAN-*.md` in this repository) keep their status in the header; when finished – "zakończony" with the date and release versions, marked as a historical record in the index.
+- Rules for status documentation in applications (single source of plan status, STATUS at release, plan in another repository, cleanup after merging, proposal numbers) are in block B of the suite rules (`CLAUDE.md`, source: VizRS CG System); `tools/check-docs.sh` checks each application's `CHANGELOG.md` and the date of `docs/STATUS.md` in CI.
 
-## Mapa aplikacji i stosu
+## Application and stack map
 
-> Stan po połączeniu (decyzja D1 z 2026-11-15). Źródło: analiza repozytoriów oraz weryfikacja kluczowych twierdzeń
-> w kodzie (porty, styki, wspólne pliki, wersje). Plan porządków i stan realizacji: [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md).
+> Post-merge status (decision D1 of 2026-11-15). Source: repository analysis and code verification of key claims
+> (ports, interfaces, shared files, versions). Cleanup plan and implementation status: [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md).
 >
-> VizRS Live został wchłonięty przez **VizRS CG Playout** (jeden produkt: sidecar + panel `panel/` + most + stos).
-> Pakiet liczy 3 aplikacje: CG System, CG Artist, CG Playout – patrz §2 (co robi każda), §9 i [plan połączenia](PLAN-PORZADKOWANIA.md#3-plan-połączenia-vizrs-live--vizrs-cg-playout).
+> VizRS Live was merged into **VizRS CG Playout** (one product: sidecar + `panel/` + bridge + stack).
+> The suite has 3 applications: CG System, CG Artist, CG Playout – see §2 (what each does), §9 and the [merge plan](PLAN-PORZADKOWANIA.md#3-plan-połączenia-vizrs-live--vizrs-cg-playout).
 
-## 1. Trzy aplikacje w jednym zdaniu
+## 1. Three applications in one sentence
 
-| Aplikacja | Katalog / repo | Wersja | Co robi | Kto używa |
+| Application | Directory / repo | Version | What it does | Who uses it |
 |---|---|---|---|---|
-| **VizRS CG System** | `VizRS CG System` · `sdorpl/VizRS-CG-System` | 26.11.13 | **Silnik grafiki i playout stron**: przechowuje show (sceny, strony, zasoby), prowadzi stan anteny (TAKE / CONTINUE / OUT / UPDATE) dla anteny głównej i do 64 anten kanałów, daje stanowisko operatora **Trio** i przezroczyste wyjście `/output` 1920×1080 | operator grafiki (Trio), OBS/vMix, Companion, pozostałe aplikacje pakietu |
-| **VizRS CG Artist** | `VizRS CG Artist` · `sdorpl/VizRS-CG-Artist` | 26.11.12 | **Edytor scen i animacji** (program desktopowy, Tauri 2): projektowanie szablonów, oś czasu, presety ruchu, reguły dock; działa lokalnie bez serwera, sceny wysyła na serwer `vizrs` albo w paczce `.cgpack` | grafik, przygotowujący oprawę |
-| **VizRS CG Playout** | `VizRS CG Playout` · `sdorpl/VizRS-CG-Playout` | 26.11.31 | **Automatyka emisji kanałów i panel MCR** nad ErsatzTV: wtapia grafikę VizRS w obraz kanałów według ramówki, przejmuje kanał sygnałem studia (RTMP / SRT / RTSP / HLS / YouTube), daje polski panel kanału (ramówka, media, EPG, podgląd, mozaika, as-run, konta) i natywne okno operatora (AppImage) | operator emisji, planista, administrator stacji; widzowie dostają strumienie |
+| **VizRS CG System** | `VizRS CG System` · `sdorpl/VizRS-CG-System` | 26.11.13 | **Graphics engine and page playout**: stores the Show (scenes, pages, assets), manages on-air state (TAKE / CONTINUE / OUT / UPDATE) for the main air and up to 64 channel buses, provides the **Trio** operator workstation and transparent `/output` 1920×1080 | graphics operator (Trio), OBS/vMix, Companion, other suite apps |
+| **VizRS CG Artist** | `VizRS CG Artist` · `sdorpl/VizRS-CG-Artist` | 26.11.12 | **Scene and animation editor** (desktop app, Tauri 2): template design, timeline, motion presets, dock rules; runs locally without a server, deploys scenes to the `vizrs` server or as a `.cgpack` package | graphics designer, graphics package author |
+| **VizRS CG Playout** | `VizRS CG Playout` · `sdorpl/VizRS-CG-Playout` | 26.11.31 | **Channel playout automation and MCR panel** over ErsatzTV: burns VizRS graphics into channel video on schedule, takes over a channel with a studio feed (RTMP / SRT / RTSP / HLS / YouTube), provides the channel panel (schedule, media, EPG, preview, multiview, as-run log, accounts) and native operator window (AppImage) | playout operator, scheduler, station admin; viewers receive streams |
 
-Zewnętrzny, **niezmieniany** składnik stosu: **ErsatzTV legacy** (.NET; baza, skaner, planowanie, transkodowanie HLS/TS) z nowym silnikiem nadawania **ErsatzTV Next**.
-Dawne osobne repozytorium VizRS Live (`sdorpl/VizRS-Live-Playout`) tworzy obecnie podkatalog `panel/` w CG Playout i jest zarchiwizowane.
+External, **unmodified** stack component: **ErsatzTV legacy** (.NET; database, scanner, scheduling, HLS/TS transcoding) with the new **ErsatzTV Next** playout engine.
+The former separate VizRS Live repository (`sdorpl/VizRS-Live-Playout`) now forms the `panel/` subdirectory in CG Playout and is archived.
 
-## 2. Co robi każda aplikacja
+## 2. What each application does
 
-Opis funkcji dla czytelnika, który chce wiedzieć, *co* dana aplikacja robi i gdzie kończy się jej zakres. Szczegóły i
-konfiguracja – w dokumentacji aplikacji (odnośniki przy nagłówkach).
+Feature overview for readers who want to know *what* each application does and where its scope ends. Details and configuration are in each application's documentation (linked under the headings).
 
-### 2.1. VizRS CG System – silnik grafiki i Trio
+### 2.1. VizRS CG System – graphics engine and Trio
 
-Dokumentacja: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md), [`docs/COMPANION.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md).
+Documentation: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md), [`docs/COMPANION.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md).
 
-Serwer grafiki telewizyjnej czasu rzeczywistego (odpowiednik pary „silnik + Trio”): przechowuje grafikę, decyduje,
-co jest na antenie, i rysuje to na przezroczystym wyjściu, które pobierają OBS, vMix, miksery i CG Playout.
+Real-time TV graphics server (equivalent to the "engine + Trio" pair): stores graphics, decides what is on air, and draws it on a transparent output consumed by OBS, vMix, switchers, and CG Playout.
 
-**Składniki**
+**Components**
 
-- **`vizrs`** *(CLI + web)* – serwer (Rust, bez zależności zewnętrznych): HTTP/1.1 z interfejsem webowym, strumień zdarzeń SSE `/events`, komendy tekstowe TCP 6100, OSC (UDP), webhooki; atomowy zapis show i dziennik zdarzeń.
-- **Trio (`/trio`)** – stanowisko operatora grafiki: wybór i wypełnianie stron, TAKE / CONTINUE / OUT, podgląd, rundown, karuzele, makra; układ dopasowuje się do telefonu i tabletu.
-- **Wyjście (`/output`)** – przezroczysta strona 1920×1080 renderowana przez `renderer.js`; parametry wybierają warstwy, antenę (`bus=preview`, `bus=ch-N`), tło, tryb Fill / Key dla mikserów, obniżony klatkaż dla kanałów bez GPU.
-- **`vizrs-shell`** *(okno natywne)* – natywne okno (Tauri 2) dla Trio i wyjścia: menu, wiele monitorów, ikona w zasobniku, skróty globalne, logowanie tokenem albo kontem panelu; `vizrs trio|output|artist` otwiera też okno Chromium/Edge bez pasków.
-- **`vizrs-render`** *(tylko CLI)* – renderer natywny na CPU (tiny-skia, rustybuzz) bez przeglądarki: strumień klatek dla playoutu kanału (`stream`), miniatury (`thumb`), obrysy grafiki (`bounds`); obsługuje ruch presetów 2D i obrazy WebP.
-- **`/artist`** – dawny webowy edytor scen, zamrożony (nowe funkcje projektowe są tylko w VizRS CG Artist).
-- Dystrybucja: binarki, `.deb` / `.rpm` / AppImage, instalator Windows, obraz Docker `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
+- **`vizrs`** *(CLI + web)* – server (Rust, zero external dependencies): HTTP/1.1 with web UI, SSE event stream `/events`, TCP 6100 text commands, OSC (UDP), webhooks; atomic Show saves and event log.
+- **Trio (`/trio`)** – graphics operator workstation: selecting and filling pages, TAKE / CONTINUE / OUT, preview, Rundown, carousels, macros; layout adapts to phones and tablets.
+- **Output (`/output`)** – transparent 1920×1080 page rendered by `renderer.js`; parameters select layers, bus (`bus=preview`, `bus=ch-N`), background, Fill / Key mode for switchers, reduced frame rate for channels without GPU.
+- **`vizrs-shell`** *(native window)* – native window (Tauri 2) for Trio and output: menu, multi-monitor, tray icon, global shortcuts, login with token or panel account; `vizrs trio|output|artist` also opens a chromeless Chromium/Edge window.
+- **`vizrs-render`** *(CLI only)* – native CPU renderer (tiny-skia, rustybuzz) without a browser: frame stream for channel playout (`stream`), thumbnails (`thumb`), graphics bounding boxes (`bounds`); supports 2D motion presets and WebP images.
+- **`/artist`** – former web scene editor, frozen (new design features are only in VizRS CG Artist).
+- Distribution: binaries, `.deb` / `.rpm` / AppImage, Windows installer, Docker image `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
 
-**Grafika: sceny i strony**
+**Graphics: scenes and pages**
 
-- **Sceny** (szablony) mają węzły, pola do wypełnienia i animacje z punktami zatrzymania: wejście (TAKE), kolejne fazy (CONTINUE), wyjście (OUT). **Strony** to ponumerowane wypełnienia scen (np. `TAKE 7510`).
-- **Warstwy** (`back`, `main`, `front`, własne `z<N>_…`) – grafiki na różnych warstwach grają jednocześnie, na tej samej się zastępują; zmiana warstwy szablonu w Trio przenosi grafikę bez przerwania animacji.
-- **Tekst**: dopasowanie do pola (`textFit`), polska typografia (twarde spacje), RichText, automatyczna zamiana skrótów; tła i ramki dopasowują się do tekstu, maski przycinają wyjazdy.
-- **Dock**: scena odsuwa się od innych belek na antenie według ich bieżącego obrysu.
-- **Presety ruchu**: wejścia, wyjścia, pętle i kaskady bez ręcznych kluczy.
-- **Ticker** – przewijana taśma (`crawl`) i plansze (`roll`, `wipe`, `whip`) z kategoriami; wiadomości zmieniane w locie.
-- **Zegary, stopery, odliczania** (także do startu następnej audycji) i **kody QR** generowane lokalnie.
-- **Paczki `.cgpack`** – eksport i import scen, stron, grafik i fontów z planem importu (bez duplikatów).
+- **Scenes** (templates) have nodes, fillable fields, and animations with pause points: in (TAKE), subsequent phases (CONTINUE), out (OUT). **Pages** are numbered scene fills (e.g., `TAKE 7510`).
+- **Layers** (`back`, `main`, `front`, custom `z<N>_…`) – graphics on different layers play simultaneously, on the same layer they replace each other; changing a template's layer in Trio moves the graphic without interrupting animation.
+- **Text**: field fitting (`textFit`), Polish typography (non-breaking spaces), RichText, automatic abbreviation replacement; backgrounds and frames adapt to text, masks clip slide-ins.
+- **Dock**: a scene shifts away from other lower thirds on air based on their current bounding box.
+- **Motion presets**: ins, outs, loops, and cascades without manual keyframes.
+- **Ticker** – scrolling tape (`crawl`) and boards (`roll`, `wipe`, `whip`) with categories; messages updated on the fly.
+- **Clocks, stopwatches, countdowns** (including to the start of the next program) and locally generated **QR codes**.
+- **`.cgpack` packages** – export and import of scenes, pages, graphics, and fonts with an import plan (no duplicates).
 
-**Antena i sterowanie**
+**On-air and control**
 
-- TAKE, CONTINUE, OUT, CLEAR, UPDATE (podmiana treści bez ponownej animacji), ARM na wyjście podglądu (`bus=preview`) przed wejściem na wizję.
-- **Anteny kanałów** – do 64 niezależnych anten (`@N` w TCP, `?channel=N`, `bus=ch-N`): wspólne strony, osobne warstwy, rundowny i karuzele; z nich korzysta CG Playout przy wielu kanałach.
-- **Rundown** (ręczna kolejka z NEXT / F8), **karuzele** (pętla stron z czasem trwania, prowadzona przez serwer), **makra** (sekwencje komend z opóźnieniami).
-- **Reguły ramówkowe stron** (`playout`) – np. „60 s przed końcem audycji”; odczytuje je CG Playout.
-- Sterowanie z zewnątrz: HTTP API, TCP 6100, OSC, zmienne stanu dla Companion / Stream Deck (`/api/variables`), webhooki `onAir` / `offAir` / `error`.
+- TAKE, CONTINUE, OUT, CLEAR, UPDATE (swap content without re-animating), ARM to the preview output (`bus=preview`) before going on air.
+- **Channel buses** – up to 64 independent buses (`@N` in TCP, `?channel=N`, `bus=ch-N`): shared pages, separate layers, Rundowns, and carousels; used by CG Playout for multi-channel setups.
+- **Rundown** (manual queue with NEXT / F8), **carousels** (timed page loop driven by the server), **macros** (command sequences with delays).
+- **Page schedule rules** (`playout`) – e.g. "60 s before program end"; read by CG Playout.
+- External control: HTTP API, TCP 6100, OSC, state variables for Companion / Stream Deck (`/api/variables`), `onAir` / `offAir` / `error` webhooks.
 
-**Bezpieczeństwo**
+**Security**
 
-- Dwa tokeny: **operatora** (pełne sterowanie) i **wyjścia** (tylko odczyt: `/output`, zdarzenia, fonty, grafiki – dla OBS i podglądu w panelu).
-- Opcjonalne **logowanie kontami panelu VizRS CG Playout** (Trio i Artist), sesja sprawdzana w panelu co 15 s.
-- Spowalnianie zgadywania tokenów, blokada żądań z obcych witryn, limity połączeń, dziennik audytu, kontrola rewizji przy równoczesnej edycji.
+- Two tokens: **operator** (full control) and **output** (read-only: `/output`, events, fonts, graphics – for OBS and panel preview).
+- Optional **login with VizRS CG Playout panel accounts** (Trio and Artist), session checked against the panel every 15 s.
+- Token brute-force throttling, cross-origin request blocking, connection limits, audit log, revision check on concurrent edits.
 
-**Granice**: nie daje sygnału SDI / NDI / SRT / RTMP (obraz to strona `/output` albo surowe klatki `vizrs-render`); nie ma wbudowanego TLS (wystawienie przez reverse proxy); rundown nie gra sam według zegara; nie pobiera sam RSS do tickera; bez grafiki 3D i bez dźwięku.
+**Limits**: does not output SDI / NDI / SRT / RTMP (output is the `/output` page or raw `vizrs-render` frames); no built-in TLS (expose via reverse proxy); Rundown does not advance by clock on its own; does not fetch RSS feeds for the ticker; no 3D graphics and no audio.
 
-### 2.2. VizRS CG Artist – edytor scen
+### 2.2. VizRS CG Artist – scene editor
 
-Dokumentacja: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md).
+Documentation: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md).
 
-Program desktopowy grafika (odpowiednik edytora Artist): projektuje i animuje sceny, które potem gra CG System.
-Domyślnie działa w pełni lokalnie, bez serwera; może też pracować wprost na zdalnym serwerze `vizrs`.
+Desktop application for the graphics designer (equivalent to the Artist editor): designs and animates scenes that CG System later plays.
+By default it runs fully locally without a server; it can also work directly against a remote `vizrs` server.
 
-**Składniki**
+**Components**
 
-- **`vizrs-cg-artist`** – program Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView); każde okno ma lokalny serwer na `127.0.0.1` (stały port z zakresu 20000–31999), który podaje interfejs i jest pośrednikiem do magazynu lokalnego albo serwera zdalnego. Magazyn lokalny działa w osobnym procesie bez okna (`--store-daemon`), wspólnym dla okien lokalnych.
-- **Okno edytora** (kanwa 1:1, drzewo sceny, właściwości, oś czasu, menu systemowe, skróty) i **okno „Połącz z serwerem”** (do 20 zapisanych serwerów, token albo konto panelu).
-- Osobne instancje (od 26.12.4): każde okno ma własny tryb pracy (lokalnie albo inny serwer), kilka niezależnych okien lokalnych na jednym katalogu danych (blokady scen), wspólny schowek elementów; otwarcie pliku `.cgpack` przekazuje go do działającego okna.
-- Paczki: `.deb`, `.rpm`, AppImage, `.msi`, `.exe`, `.dmg` (bez Dockera).
+- **`vizrs-cg-artist`** – Tauri 2 app (WebKitGTK 4.1 / WebView2 / WKWebView); each window has a local server on `127.0.0.1` (fixed port in 20000–31999) that serves the UI and proxies to the local store or a remote server. The local store runs in a separate windowless process (`--store-daemon`), shared by local windows.
+- **Editor window** (1:1 canvas, scene tree, properties, timeline, system menus, shortcuts) and **"Connect to server" window** (up to 20 saved servers, token or panel account).
+- Separate instances (since 26.12.4): each window has its own working mode (local or another server), several independent local windows on one data directory (scene locks), shared element clipboard; opening a `.cgpack` file passes it to the running window.
+- Packages: `.deb`, `.rpm`, AppImage, `.msi`, `.exe`, `.dmg` (no Docker).
 
-**Funkcje**
+**Features**
 
-- **Kanwa**: zaznaczanie wielu elementów i edycja zbiorcza, uchwyty rozmiaru i obrotu, wyrównywanie i rozkład, schowek między scenami, edycja tekstu wprost na kanwie, zaokrąglanie pojedynczych rogów.
-- **Prowadnice i tła podglądu**: siatki, bezpieczne strefy (EBU R 95, 4:3, 14:9), podkłady (kolor, chroma key, szachownica).
-- **Oś czasu**: presety ruchu (wejście, pętla, wyjście, animacje tekstu) i klucze właściwości w jednym widoku; rozbijanie presetu na klucze i preset z zaznaczonych kluczy; maski z innego węzła.
-- **Sceny odniesienia i dock**: inne sceny projektu w tle (według warstw), pomiar odstępów (Alt), ostrzeżenia o kolizjach; reguły dock z podglądem ruchu i ustawianiem przesunięcia przeciąganiem.
-- **Magazyn lokalny** w formacie serwera (`show.json`, `assets/`, presety) ze sprawdzaniem modelem `vizrs-model`; blokada katalogu przed równoczesnym serwerem, kopie przy każdym zapisie, kopie robocze do odzyskania po awarii.
-- **Wysyłka na serwer** (deploy): stan każdej sceny (nowa, zmieniona, obca, konflikt nazwy, na antenie) i wysłanie wybranych scen z zasobami, z kontrolą rewizji; token albo sesja konta zostaje w programie, nie trafia do strony.
-- **`.cgpack`**: eksport i import paczek z planem rozwiązania konfliktów; deduplikacja grafik i fontów.
-- Linux: tryby akceleracji WebKitGTK dla NVIDIA, skala ułamkowa (XWayland), ciemny motyw.
+- **Canvas**: multi-select and bulk editing, resize and rotation handles, alignment and distribution, cross-scene clipboard, inline text editing on canvas, per-corner rounding.
+- **Guides and preview backgrounds**: grids, safe zones (EBU R 95, 4:3, 14:9), backdrops (solid color, chroma key, checkerboard).
+- **Timeline**: motion presets (in, loop, out, text animations) and property keyframes in one view; exploding a preset into keyframes and creating a preset from selected keyframes; masks from another node.
+- **Reference scenes and dock**: other project scenes in the background (by layer), spacing measurement (Alt), collision warnings; dock rules with motion preview and drag-to-set offset.
+- **Local store** in server format (`show.json`, `assets/`, presets) validated by `vizrs-model`; directory lock against concurrent server access, backups on every save, working copies for crash recovery.
+- **Deploy to server**: per-scene status (new, modified, foreign, name conflict, on air) and deploying selected scenes with assets, with revision check; token or account session stays in the app and never reaches the web page.
+- **`.cgpack`**: package export and import with conflict resolution plan; deduplication of graphics and fonts.
+- Linux: WebKitGTK acceleration modes for NVIDIA, fractional scaling (XWayland), dark theme.
 
-**Granice**: nie emituje grafiki i nie daje wyjścia `/output`; nie ma Trio (stron, rundownów, karuzel, makr); nie zna kanałów, ramówki ani live; nie łączy się z ErsatzTV, OBS ani Companion. Instalatory Windows i macOS są niepodpisane.
+**Limits**: does not play out graphics and does not provide `/output`; has no Trio (pages, Rundowns, carousels, macros); has no knowledge of channels, schedules, or live; does not connect to ErsatzTV, OBS, or Companion. Windows and macOS installers are unsigned.
 
-### 2.3. VizRS CG Playout – automatyka emisji i panel kanału
+### 2.3. VizRS CG Playout – playout automation and channel panel
 
-Dokumentacja: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md), [`docs/INSTRUKCJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/INSTRUKCJA.md).
+Documentation: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md), [`docs/GUIDE.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/GUIDE.md).
 
-Produkt emisyjny zbudowany wokół niezmienionego ErsatzTV: ErsatzTV prowadzi bazę mediów, ramówkę i transkodowanie,
-a CG Playout dokłada grafikę VizRS w obrazie kanałów, przejęcia kanału przez studio i polski panel do prowadzenia
-stacji. Jedna wersja i jedno wydanie dla wszystkich składników.
+Playout product built around unmodified ErsatzTV: ErsatzTV manages the media database, schedule, and transcoding, while CG Playout adds VizRS graphics into channel video, studio channel takeovers, and a panel for running the station. One version and one release for all components.
 
-**Składniki**
+**Components**
 
-- **`vizrs-cg`** (sidecar, Rust) *(CLI + API, bez własnego UI)* – wysyła do CG System komendy grafiki według tego, co leci w ramówce; prowadzi renderer kanału (Chromium headless albo `vizrs-render`), taśmę tickera, strefy grafiki, odbiorniki live; podaje panelowi Live API (`:7700`).
-- **`vizrs-ffmpeg`** – nakładka zamiast ffmpeg w kontenerze ErsatzTV: wtapia grafikę i znaki wodne w obraz kanału, przełącza kanał na sygnał live (takeover) bez przerwy dla widzów.
-- **`vizrs-etv-client`** – klient elementu „script” ErsatzTV: przekazuje dane pozycji (tytuł, następna pozycja, czasy) do sidecara.
-- **VizRS Bridge** (C# / .NET 10) – wtyczka ładowana do ErsatzTV legacy: wykonuje komendy MediatR z białej listy (kanały, harmonogramy, playouty, media, sesje); kodu ErsatzTV nie zmienia.
-- **`vizrs-live`** *(CLI + web)* – serwer panelu (Rust, bez zależności) z wbudowanym interfejsem SPA, kontami operatorów i pośrednikiem do mostu i sidecara (`:8090`).
-- **Okno panelu** (`panel/desktop/`, Tauri 2: AppImage, instalator Windows, `.dmg` macOS) *(okno natywne)* – natywny klient panelu na serwerze dla stanowiska operatora: token i sesja konta zostają w programie; podgląd strumieni (GStreamer w paczce) i grafiki VizRS przez lokalnego pośrednika.
-- **Proxy widzów** (Caddy, `:8409`) – na zewnątrz tylko strumienie HLS / TS, listy M3U, EPG XMLTV i HDHomeRun; web GUI legacy i most zablokowane.
-- Obrazy Docker: `vizrs-cg`, `vizrs-seed` (dane startowe), `vizrs-live`, `vizrs-live-legacy` (ErsatzTV z mostem); stos compose z profilami `grafika` i `ingest`.
+- **`vizrs-cg`** (sidecar, Rust) *(CLI + API, no own UI)* – sends graphics commands to CG System based on what is playing in the schedule; runs the channel renderer (headless Chromium or `vizrs-render`), ticker tape, graphics zones, live receivers; exposes Live API (`:7700`) to the panel.
+- **`vizrs-ffmpeg`** – wrapper replacing ffmpeg in the ErsatzTV container: burns graphics and watermarks into channel video, switches the channel to a live feed (takeover) without interrupting viewers.
+- **`vizrs-etv-client`** – ErsatzTV "script" item client: passes item data (title, next item, times) to the sidecar.
+- **VizRS Bridge** (C# / .NET 10) – plugin loaded into ErsatzTV legacy: executes whitelisted MediatR commands (channels, schedules, playouts, media, sessions); does not modify ErsatzTV code.
+- **`vizrs-live`** *(CLI + web)* – panel server (Rust, zero dependencies) with built-in SPA, operator accounts, and proxy to the bridge and sidecar (`:8090`).
+- **Panel window** (`panel/desktop/`, Tauri 2: AppImage, Windows installer, macOS `.dmg`) *(native window)* – native client for the server's channel panel for the operator workstation: token and account session stay in the app; stream preview (bundled GStreamer) and VizRS graphics via local proxy.
+- **Viewer proxy** (Caddy, `:8409`) – exposes only HLS / TS streams, M3U playlists, XMLTV EPG, and HDHomeRun; legacy web GUI and bridge are blocked.
+- Docker images: `vizrs-cg`, `vizrs-seed` (seed data), `vizrs-live`, `vizrs-live-legacy` (ErsatzTV with bridge); compose stack with `grafika` and `ingest` profiles.
 
-**Grafika w obrazie kanału**
+**Graphics in channel video**
 
-- Komendy na start i koniec każdej pozycji (TAKE / UPDATE / OUT) z danymi ramówki: `{title}`, `{next_title}`, `{next_start_iso}` (odliczanie do następnej audycji) i inne.
-- Grafika zdejmowana na czas reklam i przywracana z pierwszym zwykłym programem.
-- **Zdarzenia wtórne** – belki i zapowiedzi w zadanej sekundzie pozycji, dla konkretnej pozycji albo ścieżki pliku, z okresem ważności; zatwierdza administrator.
-- Strefy grafiki liczone automatycznie (`area: auto`) – nakładka rysuje tylko tam, gdzie jest grafika (mniej CPU); renderer natywny dla prostych stron, Chromium dla efektów, których `vizrs-render` nie umie.
-- **Znaki wodne** ErsatzTV rysowane nad grafiką VizRS; miniatury stron do wyboru w panelu.
+- Commands at the start and end of each item (TAKE / UPDATE / OUT) with schedule data: `{title}`, `{next_title}`, `{next_start_iso}` (countdown to the next program), and more.
+- Graphics removed during commercials and restored with the first regular program.
+- **Secondary events** – lower thirds and promos at a given second of an item, for a specific item or file path, with a validity period; approved by an administrator.
+- Automatic graphics zones (`area: auto`) – overlay draws only where graphics are present (less CPU); native renderer for simple pages, Chromium for effects `vizrs-render` cannot render.
+- ErsatzTV **watermarks** drawn above VizRS graphics; page thumbnails selectable in the panel.
 
-**Live ingest – studio na antenie**
+**Live ingest – studio on air**
 
-- Przejęcie kanału sygnałem RTMP / SRT, linkiem RTSP / HLS albo transmisją YouTube (odświeżanie ciasteczek konta przez yt-dlp); wybór wejścia w panelu.
-- **ZDEJMIJ / WPUŚĆ** – operator decyduje, czy studio wchodzi na antenę; osobna grafika i znak wodny na czas live (audycja vs studio poza audycją).
-- **Audycje LIVE w ramówce** – zaplanowane pozycje na żywo z planszą zastępczą, gdy studio nie nadaje; przebieg live w rozdzielczości kanału.
+- Channel takeover via RTMP / SRT feed, RTSP / HLS link, or YouTube stream (account cookie refresh via yt-dlp); input selection in the panel.
+- **TAKE OFF / PUT ON AIR** – operator decides whether the studio goes on air; separate graphics and watermark during live (program vs studio outside a program).
+- **LIVE programs in schedule** – scheduled live items with a fallback slate when the studio is not broadcasting; live runs at channel resolution.
 
-**Panel kanału (MCR)**
+**Channel panel (MCR)**
 
-- **Na antenie**: co leci i co następne na każdym kanale, pasek postępu, warstwy VizRS z przyciskami Dalej / Zdejmij / Wprowadź stronę, zdjęcie całej grafiki, start / restart / stop emisji, podgląd grafiki `/output` i strumienia kanału, **mozaika** (0–16 podglądów).
-- **Ramówka**: kanały (numeracja, logo), harmonogramy klasyczne i blokowe, szablony dnia, wystrój (deco), kalendarz, playouty, import z CSV / XML, kontrola ramówki (luki, nakładki, brakujące pliki, kończące się playouty), przewodnik EPG.
-- **Media**: biblioteki, źródła zewnętrzne (Jellyfin, Emby, Plex), przeglądarka mediów z odtwarzaniem bezpośrednim, kolekcje, playlisty, wypełniacze, znaki wodne, profile kodowania (x264, NVENC, QSV, VAAPI).
-- **As-run i logi**: co faktycznie poszło na antenę (pozycje, strony grafiki, przejęcia) i logi systemu emisji na jednej osi czasu, eksport CSV.
-- **Konta i alarmy**: konta administratorów i operatorów (pierwsza konfiguracja kodem z logu), wspólne logowanie w pakiecie (Trio, Artist), alarmy w panelu (obraz i dźwięk) i webhook alarmów.
-- Podgląd strumieni w przeglądarce i oknie (MSE: H.264, AAC, HEVC i AC-3 tam, gdzie przeglądarka je dekoduje).
+- **On air**: what is playing now and next on each channel, progress bar, VizRS layers with Continue / Take off / Take page buttons, take off all graphics, start / restart / stop playout, `/output` graphics preview and channel stream preview, **multiview** (0–16 previews).
+- **Schedule**: channels (numbering, logo), classic and block schedules, day templates, deco, calendar, playouts, CSV / XML import, schedule validation (gaps, overlaps, missing files, ending playouts), EPG guide.
+- **Media**: libraries, external sources (Jellyfin, Emby, Plex), media browser with direct playback, collections, playlists, fillers, watermarks, encoding profiles (x264, NVENC, QSV, VAAPI).
+- **As-run and logs**: what actually aired (items, graphics pages, takeovers) and playout system logs on a single timeline, CSV export.
+- **Accounts and alerts**: admin and operator accounts (initial setup with a code from the log), shared login across the suite (Trio, Artist), panel alerts (visual and audio) and alert webhook.
+- Stream preview in browser and window (MSE: H.264, AAC, HEVC, and AC-3 where the browser decodes them).
 
-**Granice**: nie zmienia kodu ErsatzTV i nie pisze do jego bazy (wszystko przez most); bez wbudowanego TLS (panel za reverse proxy); ingest nie transkoduje sygnału studia (wymaga H.264 + AAC); jeden sygnał live naraz na kanał; nie edytuje plików konfiguracyjnych na wolumenach.
+**Limits**: does not modify ErsatzTV code and does not write to its database (everything goes through the bridge); no built-in TLS (panel behind reverse proxy); ingest does not transcode the studio feed (requires H.264 + AAC); one live feed per channel at a time; does not edit config files on volumes.
 
-### 2.4. Aplikacje natywne – Linux, Windows, macOS
+### 2.4. Native applications – Linux, Windows, macOS
 
-Pakiet ma trzy programy okienne (desktopowe) na **Tauri 2** i launcher **VizRS AppManager** na egui (bez WebView, [PLAN-appmanager.md](PLAN-appmanager.md)), który je instaluje, aktualizuje i uruchamia. Okna Tauri używają systemowego silnika stron: **WebKitGTK 4.1**
-(Linux), **WebView2** (Windows) i **WKWebView** (macOS). Serwery pakietu (`vizrs`, `vizrs-cg`, `vizrs-live`) i ErsatzTV
-działają osobno – okna albo uruchamiają lokalny serwer, albo łączą się z serwerem zdalnym przez wbudowanego pośrednika,
-który trzyma token lub sesję konta (strona w oknie ich nie zna).
+The suite has three desktop apps on **Tauri 2** and the **VizRS AppManager** launcher on egui (no WebView, [PLAN-appmanager.md](PLAN-appmanager.md)), which installs, updates, and launches them. Tauri windows use the system web engine: **WebKitGTK 4.1** (Linux), **WebView2** (Windows), and **WKWebView** (macOS). Suite servers (`vizrs`, `vizrs-cg`, `vizrs-live`) and ErsatzTV run separately – the desktop apps either start a local server or connect to a remote server through an embedded proxy that holds the token or account session (the web page inside the window never sees them).
 
-| Program | Aplikacja pakietu | Do czego | Linux | Windows | macOS |
+| App | Suite application | Purpose | Linux | Windows | macOS |
 |---|---|---|---|---|---|
-| **VizRS Trio** (`vizrs-shell`) | CG System | okno Trio i podglądu wyjścia; bez serwera zdalnego uruchamia lokalny `vizrs` jako osobny proces (awaria okna nie zdejmuje anteny), z `--connect` łączy się z serwerem zdalnym (token albo konto panelu); zasobnik, skróty globalne TAKE / CONTINUE / OUT, wiele monitorów | AppImage `VizRS-Trio-…-x86_64.AppImage`, `vizrs_…_amd64.deb`, `vizrs-…-1.x86_64.rpm` (od 26.11.17), archiwum `.tar.gz` (x86_64) | instalator `VizRS-Trio-…-windows-x86_64-setup.exe` (Menu Start, bez uprawnień administratora albo dla wszystkich), archiwum `.zip` | `VizRS-Trio-…-macos-arm64.dmg` z **VizRS Trio.app** (Apple Silicon, od 26.11.15) i `…-macos-x86_64.dmg` (Intel, od 26.12.1), archiwum `.tar.gz` z binarkami |
-| **VizRS CG Artist** (`vizrs-cg-artist`) | CG Artist | edytor scen i animacji; działa lokalnie bez serwera albo na serwerze zdalnym `vizrs`; otwiera pliki `.cgpack` | `.deb`, `.rpm`, AppImage (x86_64) | `.msi` i instalator `.exe` (x86_64) | `.dmg` (Apple Silicon – `_aarch64.dmg`, Intel – `_x64.dmg` od 26.12.1) |
-| **Okno panelu VizRS CG Playout** (`vizrs-cg-playout`, do 26.11.38 `vizrs-live-desktop`) | CG Playout | natywny klient panelu kanału na serwerze (token albo konto operatora); podgląd strumieni (GStreamer w paczce) i grafiki VizRS `/output` przez lokalnego pośrednika, Trio i odnośniki – w przeglądarce systemowej | `VizRS-CG-Playout-…-amd64.deb`, `…-x86_64.rpm` (od 26.11.41), AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | instalator `VizRS-CG-Playout-…-windows-x86_64-setup.exe` (od 26.11.39; dla wszystkich od 26.11.41) | `VizRS-CG-Playout-…-macos-arm64.dmg` (Apple Silicon, od 26.11.39) i `…-macos-x86_64.dmg` (Intel, od 26.12.1) |
-| **VizRS AppManager** (`vizrs-appmanager`) | centrum (`appmanager/`) | launcher: instaluje (systemowo), aktualizuje i uruchamia trzy okna wyżej z ich wydań GitHuba, paczki sprawdzane sumą SHA-256; interfejs egui (bez WebView) w wyglądzie pakietu | `vizrs-appmanager_…_amd64.deb`, `vizrs-appmanager-…-1.x86_64.rpm`, AppImage `VizRS-AppManager-…-x86_64.AppImage` (od 26.11.2), `.tar.gz` | instalator `VizRS-AppManager-…-windows-x86_64-setup.exe` (Menu Start, od 26.11.3), archiwum `.zip` | `.dmg` (Apple Silicon; Intel od 26.12.4) |
+| **VizRS Trio** (`vizrs-shell`) | CG System | Trio and output preview window; without a remote server, starts local `vizrs` as a separate process (a window crash does not drop air); with `--connect`, connects to a remote server (token or panel account); tray, global shortcuts TAKE / CONTINUE / OUT, multi-monitor | AppImage `VizRS-Trio-…-x86_64.AppImage`, `vizrs_…_amd64.deb`, `vizrs-…-1.x86_64.rpm` (since 26.11.17), `.tar.gz` archive (x86_64) | installer `VizRS-Trio-…-windows-x86_64-setup.exe` (Start Menu, per-user or all users), `.zip` archive | `VizRS-Trio-…-macos-arm64.dmg` with **VizRS Trio.app** (Apple Silicon, since 26.11.15) and `…-macos-x86_64.dmg` (Intel, since 26.12.1), `.tar.gz` archive with binaries |
+| **VizRS CG Artist** (`vizrs-cg-artist`) | CG Artist | scene and animation editor; runs locally without a server or on a remote `vizrs` server; opens `.cgpack` files | `.deb`, `.rpm`, AppImage (x86_64) | `.msi` and `.exe` installer (x86_64) | `.dmg` (Apple Silicon – `_aarch64.dmg`, Intel – `_x64.dmg` since 26.12.1) |
+| **VizRS CG Playout window** (`vizrs-cg-playout`, until 26.11.38 `vizrs-live-desktop`) | CG Playout | native client for the server's channel panel (token or operator account); stream preview (bundled GStreamer) and VizRS `/output` graphics via local proxy, Trio and links open in system browser | `VizRS-CG-Playout-…-amd64.deb`, `…-x86_64.rpm` (since 26.11.41), AppImage `VizRS-CG-Playout-…-x86_64.AppImage` | installer `VizRS-CG-Playout-…-windows-x86_64-setup.exe` (since 26.11.39; all users since 26.11.41) | `VizRS-CG-Playout-…-macos-arm64.dmg` (Apple Silicon, since 26.11.39) and `…-macos-x86_64.dmg` (Intel, since 26.12.1) |
+| **VizRS AppManager** (`vizrs-appmanager`) | hub (`appmanager/`) | launcher: installs (system-wide), updates, and launches the three apps above from their GitHub releases, packages verified with SHA-256; egui interface (no WebView) matching suite styling | `vizrs-appmanager_…_amd64.deb`, `vizrs-appmanager-…-1.x86_64.rpm`, AppImage `VizRS-AppManager-…-x86_64.AppImage` (since 26.11.2), `.tar.gz` | installer `VizRS-AppManager-…-windows-x86_64-setup.exe` (Start Menu, since 26.11.3), `.zip` archive | `.dmg` (Apple Silicon; Intel since 26.12.4) |
 
-**Składniki tylko CLI + web (bez okna natywnego):** uruchamia się je z wiersza poleceń, jako usługę albo w Dockerze,
-a obsługuje przez przeglądarkę albo API.
+**CLI + web only components (no native window):** started from the command line, as a service, or in Docker, and operated via browser or API.
 
-| Składnik | Aplikacja | Obsługa | Systemy |
+| Component | Application | Operation | Systems |
 |---|---|---|---|
-| serwer `vizrs` | CG System | CLI (`vizrs serve`, opcje i zmienne `VIZRS_*`) + web: Trio `/trio`, wyjście `/output`, zamrożony `/artist` w przeglądarce | Linux, Windows, macOS (archiwa, usługa systemd / launchd / NSSM), Docker |
-| `vizrs-render` | CG System | tylko CLI (`stream`, `thumb`, `bounds`), bez UI – uruchamia go sidecar | Linux, w obrazie `vizrs-cg` |
-| sidecar `vizrs-cg` (+ `vizrs-ffmpeg`, `vizrs-etv-client`) | CG Playout | CLI / usługa + Live API HTTP `:7700`, bez własnego UI – obsługa przez panel | Linux x86_64 / arm64 (archiwa), Docker |
-| serwer panelu `vizrs-live` | CG Playout | CLI (opcje i zmienne `VIZRS_LIVE_*`) + web: panel kanału w przeglądarce (`:8090`); okno natywne na Linuksie, Windows i macOS (od 26.11.39) | Linux x86_64 / arm64 (archiwa), Docker; panel w przeglądarce na każdym systemie |
-| VizRS Bridge | CG Playout | bez UI – wtyczka w procesie ErsatzTV, HTTP `/vizrs-bridge/*` | Docker (`vizrs-live-legacy`) |
-| ErsatzTV legacy / Next | zewnętrzny | web GUI legacy (operator pracuje w panelu VizRS; dla widzów zablokowane) | Docker |
+| `vizrs` server | CG System | CLI (`vizrs serve`, options and `VIZRS_*` env vars) + web: Trio `/trio`, output `/output`, frozen `/artist` in browser | Linux, Windows, macOS (archives, systemd / launchd / NSSM service), Docker |
+| `vizrs-render` | CG System | CLI only (`stream`, `thumb`, `bounds`), no UI – launched by sidecar | Linux, in `vizrs-cg` image |
+| `vizrs-cg` sidecar (+ `vizrs-ffmpeg`, `vizrs-etv-client`) | CG Playout | CLI / service + Live API HTTP `:7700`, no own UI – operated via panel | Linux x86_64 / arm64 (archives), Docker |
+| `vizrs-live` panel server | CG Playout | CLI (options and `VIZRS_LIVE_*` env vars) + web: channel panel in browser (`:8090`); native window on Linux, Windows, and macOS (since 26.11.39) | Linux x86_64 / arm64 (archives), Docker; panel in browser on any OS |
+| VizRS Bridge | CG Playout | no UI – plugin inside ErsatzTV process, HTTP `/vizrs-bridge/*` | Docker (`vizrs-live-legacy`) |
+| ErsatzTV legacy / Next | external | legacy web GUI (operator works in VizRS panel; blocked for viewers) | Docker |
 
-Uwagi:
+Notes:
 
-- **Języki interfejsu** (od VizRS CG System 26.11.19, VizRS CG Artist 26.11.16, VizRS CG Playout 26.11.44): strony i okna
-  są po polsku albo po angielsku – język wykrywa się z przeglądarki albo systemu, a wybiera z listy na stronie (Trio, Artist,
-  panel) albo w menu okna **Widok → Język · Language** (jeden wybór dla wszystkich okien na komputerze). Nowy język to
-  słownik `i18n-<kod>.js` w każdej aplikacji ([PLAN-i18n.md](PLAN-i18n.md), styk – `STYKI.md` §9).
-- **Bez okna natywnego** wszystko działa w przeglądarce: Trio i `/output` z serwera `vizrs`, panel kanału z serwera
-  `vizrs-live`. `vizrs trio|output|artist` otwiera też okno aplikacji Chromium / Edge bez pasków (wszystkie systemy), a
-  `vizrs-app` na Windows uruchamia je ze skrótu bez okna konsoli.
-- **Okno panelu CG Playout** od 26.11.39 wychodzi na trzy systemy, od 26.11.41 także jako `.deb` i `.rpm` (Linux), a instalator
-  NSIS instaluje dla wszystkich (Program Files); 26.11.39–26.11.40 instalowały dla użytkownika – tę kopię odinstaluj.
-- **VizRS AppManager** wybiera dla systemu pierwszą paczkę z listy, która jest w wydaniu (Linux: `.deb` albo `.rpm`, potem
-  AppImage; Windows: `.msi`, instalator Inno, NSIS; macOS: `.dmg`), sprawdza ją sumą z `SHA256SUMS.txt` i instaluje
-  systemowo (pkexec / UAC / `/Applications`) bez okien instalatora; działającej aplikacji nie podmienia. Rozpoznaje też
-  instalacje spoza siebie i pod dawnymi nazwami (AppImage z Gear Lever, pakiet `viz-rs-live`, „VizRS Live” w
-  Programach i funkcjach, `.app` poza `/Applications`). Od 26.12.3 aktualizuje także siebie z wydań `appmanager-v*`
-  (paczka w formacie, w którym jest zainstalowany, potem ponowne uruchomienie).
-- **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
-  uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
-- **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza
-  glibc). Wspólne moduły okna (`gpu.rs`, `scale.rs`, `screen.rs`) dobierają akcelerację dla kart NVIDIA i obsługują
-  skalę ułamkową (XWayland pod KDE).
-- **Serwery na systemach:** `vizrs` (CG System) działa na Linuksie, Windows i macOS (archiwa, usługa systemd / launchd /
-  NSSM) oraz w Dockerze; sidecar `vizrs-cg` i panel `vizrs-live` – tylko Linux (x86_64, arm64) i obrazy Docker; stos
-  produkcyjny to Linux z Dockerem.
+- **UI languages** (since VizRS CG System 26.11.19, VizRS CG Artist 26.11.16, VizRS CG Playout 26.11.44): web pages and windows are in Polish or English – language is detected from the browser or OS, and selected from the list on the page (Trio, Artist, panel) or in the window menu **Widok → Język · Language** (one choice for all windows on the machine). Adding a new language means adding an `i18n-<code >.js` dictionary in each application ([PLAN-i18n.md](PLAN-i18n.md), interface – `STYKI.md` §9).
+- **Without a native window**, everything works in a browser: Trio and `/output` from the `vizrs` server, the channel panel from the `vizrs-live` server. `vizrs trio|output|artist` also opens a chromeless Chromium / Edge app window (all platforms), and `vizrs-app` on Windows launches it from a shortcut without a console window.
+- **CG Playout panel window** has been released for all three platforms since 26.11.39, and as `.deb` and `.rpm` (Linux) since 26.11.41; the NSIS installer installs for all users (Program Files); 26.11.39–26.11.40 installed per-user – uninstall that copy.
+- **VizRS AppManager** picks the first available package for the OS from the release (Linux: `.deb` or `.rpm`, then AppImage; Windows: `.msi`, Inno installer, NSIS; macOS: `.dmg`), verifies it against `SHA256SUMS.txt`, and installs it system-wide (pkexec / UAC / `/Applications`) without installer windows; it does not replace a running app. It also recognises installations made outside it and under former names (AppImage from Gear Lever, the `viz-rs-live` package, "VizRS Live" in Programs and Features, an `.app` outside `/Applications`). Since 26.12.3 it also updates itself from `appmanager-v*` releases (package in the format it was installed with, then a restart).
+- **Signing:** Windows installers and macOS packages are unsigned (SmartScreen and Gatekeeper warn on first launch) – no Authenticode / Apple Developer ID certificates.
+- **Linux:** windows require system WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage is built on Ubuntu 22.04 (older glibc). Shared window modules (`gpu.rs`, `scale.rs`, `screen.rs`) select acceleration for NVIDIA GPUs and handle fractional scaling (XWayland under KDE).
+- **Servers across platforms:** `vizrs` (CG System) runs on Linux, Windows, and macOS (archives, systemd / launchd / NSSM service) and in Docker; `vizrs-cg` sidecar and `vizrs-live` panel – Linux only (x86_64, arm64) and Docker images; the production stack is Linux with Docker.
 
-## 3. Kto z kim rozmawia
+## 3. Who talks to whom
 
 ```
-                ┌────────────────────┐   deploy scen (HTTP /api/scenes, /api/assets)
-   grafik ─────►│  VizRS CG Artist   │──────────────────────────────┐   albo plik .cgpack
+                ┌────────────────────┐   scene deploy (HTTP /api/scenes, /api/assets)
+   designer ───►│  VizRS CG Artist   │──────────────────────────────┐   or .cgpack file
                 │  (Tauri 2, desktop)│                              │
                 └────────────────────┘                              ▼
                                                      ┌──────────────────────────────┐
-   operator grafiki ── Trio (/trio) ────────────────►│      VizRS CG System         │
-   OBS / vMix ─────── Browser Source (/output) ◄─────│  serwer `vizrs` :8088 HTTP   │
+   graphics operator ─ Trio (/trio) ────────────────►│      VizRS CG System         │
+   OBS / vMix ─────── Browser Source (/output) ◄─────│  `vizrs` server :8088 HTTP   │
    Companion/StreamDeck ─ HTTP / TCP 6100 / OSC ────►│  SSE /events, TCP 6100, OSC  │
                                                      │  + `vizrs-render` (CPU)      │
                                                      └──────▲───────────┬───────────┘
                          TCP 6100 (AUTH, TAKE, OUT…),       │           │ /output (Chromium)
-                         GET /api/show, /events             │           │ albo `vizrs-render stream`
+                         GET /api/show, /events             │           │ or `vizrs-render stream`
                                                      ┌──────┴───────────▼───────────┐
-   studio OBS/vMix ── RTMP :1936–1943 / SRT :9000–9007 ►│   VizRS CG Playout (cg) :7700 │
+   OBS/vMix studio ── RTMP :1936–1943 / SRT :9000–9007 ►│   VizRS CG Playout (cg) :7700 │
                                                      │  vizrs-cg + Chromium headless │
                                                      │  ingest (ffmpeg listen)       │
                                                      └──────▲───────────┬───────────┘
-              Live API /api/live/*, /ingest/state,          │           │ vizrs-etv-client (skrypt ETV)
-              /etv/pages (token panelu)                     │           │ vizrs-ffmpeg (podmieniony ffmpeg)
+              Live API /api/live/*, /ingest/state,          │           │ vizrs-etv-client (ETV script)
+              /etv/pages (panel token)                      │           │ vizrs-ffmpeg (replaced ffmpeg)
                                                      ┌──────┴──────┐ ┌──▼────────────────────────────┐
-   operator emisji ── przeglądarka / AppImage ──────►│ panel       │►│ ErsatzTV legacy + VizRS Bridge │
-                      :8090                          │ vizrs-live  │ │ (C#, MediatR, biała lista)     │
+   playout operator ─ browser / AppImage ───────────►│ panel       │►│ ErsatzTV legacy + VizRS Bridge │
+                      :8090                          │ vizrs-live  │ │ (C#, MediatR, whitelist)       │
                                                      └─────────────┘ └──▲────────────────────────────┘
-   widzowie ── :8409 Caddy (tylko /iptv/*, /artwork/*, HDHomeRun; reszta 403) ──┘
+   viewers ─── :8409 Caddy (only /iptv/*, /artwork/*, HDHomeRun; rest 403) ──┘
 ```
 
-Sidecar (`cg`) i panel (`live`, `panel/`) to jeden produkt **VizRS CG Playout** – jedna wersja, jedno wydanie.
+Sidecar (`cg`) and panel (`live`, `panel/`) are one product **VizRS CG Playout** – one version, one release.
 
-Dodatkowo przeglądarka operatora panelu VizRS CG Playout osadza ramkę `/output` CG Systemu (token wyjścia) i linkuje do Trio (`?channel=N`) – to styk tylko po stronie przeglądarki, serwer panelu nie rozmawia bezpośrednio z CG Systemem. W oknie panelu (AppImage) ramka `/output` idzie przez lokalnego pośrednika okna (ta sama witryna co strona – ciasteczko tokenu wyjścia działa), a Trio otwiera się w przeglądarce systemowej.
+Additionally, the VizRS CG Playout operator's browser embeds CG System's `/output` frame (output token) and links to Trio (`?channel=N`) – this is a browser-side-only interface; the panel server does not talk directly to CG System. In the panel window (AppImage), the `/output` frame goes through the window's local proxy (same origin as the page – the output token cookie works), and Trio opens in the system browser.
 
-## 4. Styki (kontrakty) – kto jest dostawcą
+## 4. Interfaces (contracts) – who is the provider
 
-Szczegółowa specyfikacja wszystkich kontraktów i endpointów znajduje się w [STYKI.md](STYKI.md), a matryca kompatybilności wstecznej i weryfikacji wydań w [ZGODNOSC.md](ZGODNOSC.md).
+Detailed specification of all contracts and endpoints is in [STYKI.md](STYKI.md), and the backward-compatibility and release verification matrix is in [ZGODNOSC.md](ZGODNOSC.md).
 
-| Styk | Dostawca (tam opis) | Klienci | Treść |
+| Interface | Provider (described there) | Clients | Content |
 |---|---|---|---|
-| Protokół VizRS: TCP 6100 | CG System [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) | CG Playout, Companion | `AUTH`, `STATE`, `TAKE`, `ARM`, `CONTINUE`, `OUT`, `UPDATE`, `MACRO`, `TICKER`, `NEXT`, `@kanał …` |
-| API HTTP + SSE `/events` | CG System [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) | Artist (pośrednik), CG Playout (`/api/show`), Companion | `/api/take…`, `/api/show`, `/api/scenes`, `/api/assets`, `/api/state`, `/api/variables`, `/api/channels` |
-| Wyjście `/output` (`bus=ch-N`, token wyjścia) | CG System | OBS, CG Playout (Chromium do nakładki oraz ramka w panelu) | przezroczysta strona 1920×1080 |
-| `vizrs-render` (`stream`, `thumb`, `bounds`) | CG System ([`source/render`](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/render)) | CG Playout | natywny render CPU bez przeglądarki; obraz CG Playout klonuje CG System z tagu `VIZRS_REF` |
-| Format show (`show.json`) i `.cgpack` | CG System ([`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md)) | Artist | sceny, strony, zasoby; paczka ZIP z manifestem |
-| Styk z ErsatzTV: VizRS Bridge `/vizrs-bridge/command/{Nazwa}` | CG Playout ([`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) §3, `panel/bridge/`) | ErsatzTV legacy (startup hook C#) | komendy MediatR ErsatzTV legacy z białej listy |
+| VizRS protocol: TCP 6100 | CG System [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) | CG Playout, Companion | `AUTH`, `STATE`, `TAKE`, `ARM`, `CONTINUE`, `OUT`, `UPDATE`, `MACRO`, `TICKER`, `NEXT`, `@kanał …` |
+| HTTP API + SSE `/events` | CG System [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) | Artist (proxy), CG Playout (`/api/show`), Companion | `/api/take…`, `/api/show`, `/api/scenes`, `/api/assets`, `/api/state`, `/api/variables`, `/api/channels` |
+| `/output` output (`bus=ch-N`, output token) | CG System | OBS, CG Playout (Chromium for overlay and frame in panel) | transparent 1920×1080 page |
+| `vizrs-render` (`stream`, `thumb`, `bounds`) | CG System ([`source/render`](https://github.com/sdorpl/VizRS-CG-System/blob/main/source/render)) | CG Playout | native CPU renderer without a browser; CG Playout image clones CG System at tag `VIZRS_REF` |
+| Show format (`show.json`) and `.cgpack` | CG System ([`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md)) | Artist | scenes, pages, assets; ZIP package with manifest |
+| ErsatzTV interface: VizRS Bridge `/vizrs-bridge/command/{Nazwa}` | CG Playout ([`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) §3, `panel/bridge/`) | ErsatzTV legacy (C# startup hook) | whitelisted ErsatzTV legacy MediatR commands |
 
-Po połączeniu Live API `:7700` (sidecar ↔ panel, [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) §1) oraz wspólny stos compose (`docker-compose.live.yml`) stały się wewnętrznymi sprawami jednego produktu VizRS CG Playout z jedną wersją i nie stanowią już styków między repozytoriami.
+After the merge, Live API `:7700` (sidecar ↔ panel, [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) §1) and the shared compose stack (`docker-compose.live.yml`) became internal parts of a single VizRS CG Playout product with one version and are no longer cross-repository interfaces.
 
-Zasady (identyczne we wszystkich repo, [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md) §1): styk zmienia się w obu repo naraz; starszy sąsiad nie może psuć emisji; wydania sprawdzane razem, minimalna wersja sąsiada w `CHANGELOG.md`.
+Rules (identical across all repos, [DOKUMENTACJA](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md) §1): an interface changes in both repos at once; an older neighbor must not break air; releases are verified together, minimum neighbor version in `CHANGELOG.md`.
 
-## 5. Wspólny kod (kopie, nie biblioteka)
+## 5. Shared code (copies, not a library)
 
-| Plik(i) | Źródło | Kopie | Pilnowanie |
+| File(s) | Source | Copies | Enforcement |
 |---|---|---|---|
-| `vizrs-ui.css` (rdzeń wyglądu) | CG System `source/web/` | Artist `web/`, CG Playout `panel/server/web/` | `tools/sync-cg.sh --check` (Artist, CI), `scripts/sync-ui.sh` (CG Playout) – **identyczne** |
-| `renderer.js`, `motion.js`, `cgpack.js`, `pack-ui.js`, `dom.js`, `qr.js`, `richtext.js`, `ticker-*.js`, `color-picker.js`, fonty | CG System `source/web/` | Artist `web/` (commit w `web/CG_SYSTEM`) | `sync-cg.sh --check` w CI Artist |
-| `i18n.js` (rdzeń języków stron), `lang.rs` (język okna), `i18n-extract.mjs` (narzędzie słowników) | CG System `source/web/`, `source/shell/src/`, `source/tools/` | Artist `web/`, `src/`, `tools/`; CG Playout `panel/server/web/`, `panel/desktop/src/`, `panel/scripts/` | `sync-cg.sh --check`, `sync-ui.sh --check` (CI) – **identyczne**; słowniki `i18n-<kod>.js` – własne każdej aplikacji, bramka `i18n-check.sh` |
-| `gpu.rs`, `scale.rs`, `screen.rs` (okno Tauri na Linuksie: NVIDIA DMA-BUF, Skia CPU, XWayland przy skali ułamkowej), `conn_url.rs` (adres i token serwera w oknie połączenia) | CG System `source/shell/src/` | Artist `src/`, CG Playout `panel/desktop/src/` | **identyczne bajt w bajt** |
+| `vizrs-ui.css` (UI core styling) | CG System `source/web/` | Artist `web/`, CG Playout `panel/server/web/` | `tools/sync-cg.sh --check` (Artist, CI), `scripts/sync-ui.sh` (CG Playout) – **identical** |
+| `renderer.js`, `motion.js`, `cgpack.js`, `pack-ui.js`, `dom.js`, `qr.js`, `richtext.js`, `ticker-*.js`, `color-picker.js`, fonts | CG System `source/web/` | Artist `web/` (commit in `web/CG_SYSTEM`) | `sync-cg.sh --check` in Artist CI |
+| `i18n.js` (page language core), `lang.rs` (window language), `i18n-extract.mjs` (dictionary tool) | CG System `source/web/`, `source/shell/src/`, `source/tools/` | Artist `web/`, `src/`, `tools/`; CG Playout `panel/server/web/`, `panel/desktop/src/`, `panel/scripts/` | `sync-cg.sh --check`, `sync-ui.sh --check` (CI) – **identical**; `i18n-<kod>.js` dictionaries – per-application, `i18n-check.sh` gate |
+| `gpu.rs`, `scale.rs`, `screen.rs` (Tauri window on Linux: NVIDIA DMA-BUF, Skia CPU, XWayland under fractional scaling), `conn_url.rs` (server address and token in connect window) | CG System `source/shell/src/` | Artist `src/`, CG Playout `panel/desktop/src/` | **byte-for-byte identical** |
 
-## 6. Stos technologiczny
+## 6. Tech stack
 
 | | CG System | CG Artist | CG Playout (sidecar + panel) |
 |---|---|---|---|
-| Rdzeń | Rust 2021, **0 zależności** (własny HTTP/1.1, SSE, JSON, OSC) | Rust + Tauri 2, `ureq`/rustls | Sidecar: Rust 2024 (1.87+), tylko `png`, `regex`; własny HTTP, JSON, DevTools.<br>Panel: Rust, **0 zależności** (serwer `vizrs-live`) |
-| UI | czysty JS (ES modules), bez bundlera | ten sam JS + `native.js` | Sidecar: brak UI (API).<br>Panel: czysty JS SPA, MSE + własny demux TS→fMP4 |
-| Okno | `vizrs-shell` (Tauri 2), `vizrs trio` (Edge/Chromium bez pasków) | Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) | Panel: `panel/desktop/` Tauri 2 (AppImage) |
-| Render | przeglądarka; `vizrs-render` (tiny-skia, rustybuzz) | WebView (ten sam renderer.js) | Chromium headless shell albo `vizrs-render` |
-| Inne | – | – | ffmpeg (nakładka `vizrs-ffmpeg`), musl; **C# / .NET 10** VizRS Bridge (startup hook w ErsatzTV) |
-| Dystrybucja | binarki, `.deb/.rpm/AppImage`, Inno Setup, obraz `scratch` ~3 MB (amd64/arm64) | `.deb/.rpm/AppImage/.msi/.exe/.dmg` (bez Dockera) | Obrazy Docker: `ghcr.io/sdorpl/vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy` (wszystkie `:latest`), archiwa/binarki, AppImage panelu |
+| Core | Rust 2021, **0 dependencies** (custom HTTP/1.1, SSE, JSON, OSC) | Rust + Tauri 2, `ureq`/rustls | Sidecar: Rust 2024 (1.87+), only `png`, `regex`; custom HTTP, JSON, DevTools.<br>Panel: Rust, **0 dependencies** (`vizrs-live` server) |
+| UI | vanilla JS (ES modules), no bundler | same JS + `native.js` | Sidecar: no UI (API).<br>Panel: vanilla JS SPA, MSE + custom TS→fMP4 demux |
+| Window | `vizrs-shell` (Tauri 2), `vizrs trio` (chromeless Edge/Chromium) | Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) | Panel: `panel/desktop/` Tauri 2 (AppImage) |
+| Render | browser; `vizrs-render` (tiny-skia, rustybuzz) | WebView (same renderer.js) | Chromium headless shell or `vizrs-render` |
+| Other | – | – | ffmpeg (`vizrs-ffmpeg` wrapper), musl; **C# / .NET 10** VizRS Bridge (startup hook in ErsatzTV) |
+| Distribution | binaries, `.deb/.rpm/AppImage`, Inno Setup, `scratch` image ~3 MB (amd64/arm64) | `.deb/.rpm/AppImage/.msi/.exe/.dmg` (no Docker) | Docker images: `ghcr.io/sdorpl/vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy` (all `:latest`), archives/binaries, panel AppImage |
 
-Wspólne cechy: Rust bez frameworków, UI bez bibliotek JS, wszystko po polsku, wersje kalendarzowe `RR.MM.N` (od 26.11.1, 2026-11-12; wcześniej semver), wydanie = tag `v*` → GitHub Actions (`release.yml` wywołuje CI tego commita i publikuje obrazy oraz wydanie dopiero po zielonym; znacznik i obraz zawsze `v<wersja>`, `:latest` tylko przy publikacji wersji bez łącznika).
+Common traits: Rust without frameworks, UI without JS libraries, everything in Polish, calendar versioning `YY.MM.N` (since 26.11.1, 2026-11-12; previously semver), release = `v*` tag → GitHub Actions (`release.yml` runs CI for that commit and publishes images and release only after green; tag and image always `v<version>`, `:latest` only when publishing a version without a hyphen).
 
-## 7. Stos produkcyjny (Docker)
+## 7. Production stack (Docker)
 
-Jeden projekt compose uruchamiany z katalogu **CG Playout** (z profilami `grafika` i `ingest`):
+A single compose project launched from the **CG Playout** directory (with `grafika` and `ingest` profiles):
 
 ```
 docker-compose.yml               seed · vizrs (CG System, :8788→8088) · cg (:7700) · ersatztv · ingest (RTMP/SRT)
  + docker-compose.ampere.yml     ARM64 Neoverse-N1, x264 ultrafast, tmpfs transcode, DOTNET_gcServer=0
  | docker-compose.nvidia.yml     NVENC + Chromium EGL (CDI)
  | docker-compose.vaapi.yml      /dev/dri/renderD128
- + docker-compose.live.yml       jedna nakładka w CG Playout (zastąpiła kopię z Live):
-                                 ersatztv → legacy z VizRS Bridge, proxy (Caddy :8409 dla widzów), live (:8090)
+ + docker-compose.live.yml       single overlay in CG Playout (replaced the copy from Live):
+                                 ersatztv → legacy with VizRS Bridge, proxy (Caddy :8409 for viewers), live (:8090)
 ```
 
-Obrazy produkcyjne w stosie: `vizrs`, `vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy` – wszystkie z tagiem `:latest` (decyzja D10 z 2026-11-16).
+Production images in the stack: `vizrs`, `vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy` – all with the `:latest` tag (decision D10 of 2026-11-16).
 
-Portainer GitOps (s1/s2/s3) bierze stos z `main` CG Playout; `stack-refresh.yml` co 15 min aktualizuje `.release` (wersje obrazów), co przeładowuje stosy. Profile compose: `grafika` (silnik VizRS i sidecar), `ingest` (odbiorniki live, wymaga `grafika`); bez profilu – sam ErsatzTV z panelem. Stosy z grafiką mają `COMPOSE_PROFILES=grafika,ingest` i włączone „Re-pull image” (od 2026-11-16).
+Portainer GitOps (s1/s2/s3) pulls the stack from CG Playout `main`; `stack-refresh.yml` updates `.release` (image versions) every 15 min, which reloads the stacks. Compose profiles: `grafika` (VizRS engine and sidecar), `ingest` (live receivers, requires `grafika`); without a profile – ErsatzTV with the panel only. Stacks with graphics have `COMPOSE_PROFILES=grafika,ingest` and "Re-pull image" enabled (since 2026-11-16).
 
-Porty: **8088** CG System (w stosie wystawiony jako 8788) · **6100** TCP VizRS · **7700** sidecar · **8090** panel · **8409** widzowie (Caddy) · **1936–1943** RTMP · **9000–9007/udp** SRT · Artist: tylko `127.0.0.1:20000–31999`.
+Ports: **8088** CG System (exposed as 8788 in the stack) · **6100** TCP VizRS · **7700** sidecar · **8090** panel · **8409** viewers (Caddy) · **1936–1943** RTMP · **9000–9007/udp** SRT · Artist: `127.0.0.1:20000–31999` only.
 
-## 8. Słownik
+## 8. Glossary
 
-- **Trio** – stanowisko playoutu stron (CG System `/trio`); **Artist** – projektowanie scen; nazwy wzorowane na Vizrt.
-- **Scena / strona** – szablon graficzny / wypełniona instancja szablonu z numerem (np. `TAKE 7510`).
-- **Antena kanału, `bus=ch-N`, `@N`** – osobny stan on-air CG Systemu dla kanału N ErsatzTV.
-- **Burn-in / nakładka** – wtapianie `/output` w obraz kanału przez podmieniony ffmpeg (`vizrs-ffmpeg`).
-- **Live ingest / takeover** – sygnał studia RTMP/SRT przejmuje kanał w miejsce ramówki; `on_live` – grafika na czas przejęcia.
-- **ZDEJMIJ / WPUŚĆ** (hold/release) – operator blokuje/wpuszcza studio na antenę kanału.
-- **`.cgpack`** – paczka ZIP scen+stron+zasobów (Artist ↔ CG System); `.vizrs.json` – dawny format sceny.
-- **VizRS Bridge** – wtyczka C# ładowana do niezmienionego ErsatzTV legacy, wykonuje komendy MediatR z białej listy.
-- **ErsatzTV legacy / Next** – backend kanałów; Next = nowy silnik nadawania używany przez legacy.
+- **Trio** – page playout workstation (CG System `/trio`); **Artist** – scene design; names modeled after Vizrt.
+- **Scene / page** – graphics template / filled template instance with a number (e.g., `TAKE 7510`).
+- **Channel bus, `bus=ch-N`, `@N`** – separate CG System on-air state for ErsatzTV channel N.
+- **Burn-in / overlay** – burning `/output` into channel video via the replaced ffmpeg (`vizrs-ffmpeg`).
+- **Live ingest / takeover** – RTMP/SRT studio feed takes over the channel in place of the schedule; `on_live` – graphics for the takeover duration.
+- **TAKE OFF / PUT ON AIR** (hold/release) – operator blocks/admits the studio onto the channel air.
+- **`.cgpack`** – ZIP package of scenes+pages+assets (Artist ↔ CG System); `.vizrs.json` – legacy scene format.
+- **VizRS Bridge** – C# plugin loaded into unmodified ErsatzTV legacy; executes whitelisted MediatR commands.
+- **ErsatzTV legacy / Next** – channel backend; Next = new playout engine used by legacy.
 
-## 9. Stan połączenia
+## 9. Merge status
 
-Pakiet po połączeniu składa się z 3 aplikacji:
+After the merge, the suite consists of 3 applications:
 
-| Aplikacja | Składniki | Styki z resztą pakietu |
+| Application | Components | Interfaces with the rest of the suite |
 |---|---|---|
-| **VizRS CG System** | `vizrs` (Trio, `/output`, TCP 6100, HTTP/SSE), `vizrs-shell`, `vizrs-render` | dostawca: protokół VizRS, `/output`, `vizrs-render`, format show/`.cgpack`, wspólny kod UI i okna |
-| **VizRS CG Artist** | `vizrs-cg-artist` (Tauri 2) | klient CG System (deploy scen, `.cgpack`) |
-| **VizRS CG Playout** | sidecar `vizrs-cg` (+ `vizrs-ffmpeg`, `vizrs-etv-client`, ingest), **panel** `panel/` (`vizrs-live` + UI SPA + desktop Tauri), **VizRS Bridge** (C# w ErsatzTV), stos compose | klient CG System (TCP 6100, `/api/show`, `/output`, `vizrs-render`); osadzenie ramki `/output` i odnośniki do Trio w panelu |
+| **VizRS CG System** | `vizrs` (Trio, `/output`, TCP 6100, HTTP/SSE), `vizrs-shell`, `vizrs-render` | provider: VizRS protocol, `/output`, `vizrs-render`, show/`.cgpack` format, shared UI and window code |
+| **VizRS CG Artist** | `vizrs-cg-artist` (Tauri 2) | CG System client (scene deploy, `.cgpack`) |
+| **VizRS CG Playout** | sidecar `vizrs-cg` (+ `vizrs-ffmpeg`, `vizrs-etv-client`, ingest), **panel** `panel/` (`vizrs-live` + SPA UI + Tauri desktop), **VizRS Bridge** (C# in ErsatzTV), compose stack | CG System client (TCP 6100, `/api/show`, `/output`, `vizrs-render`); embedding `/output` frame and links to Trio in the panel |
 
-Dawne osobne repozytorium VizRS Live zostało wchłonięte do CG Playout. Live API (sidecar ↔ panel), nakładka compose i wspólne wydania stały się wewnętrznymi sprawami jednego produktu z jedną wersją. Zasady agentów (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, `docs/AGENCI.md`) są synchronizowane z wzorca w CG System.
+The former separate VizRS Live repository was merged into CG Playout. Live API (sidecar ↔ panel), the compose overlay, and joint releases became internal matters of a single product with one version. Agent rules (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, `docs/AGENCI.md`) are synchronized from the template in CG System.
 
-### Status realizacji (szczegóły: [PLAN-PORZADKOWANIA.md §7](PLAN-PORZADKOWANIA.md#7-stan-realizacji-2026-11-16))
+### Implementation status (details: [PLAN-PORZADKOWANIA.md §7](PLAN-PORZADKOWANIA.md#7-stan-realizacji-2026-11-16))
 
-Połączenie zakończone 2026-11-16:
-- **P1–P2**: panel w `panel/` repozytorium CG Playout (z historią), jeden stos compose z profilami `grafika`/`ingest`, jedna nakładka `docker-compose.live.yml`, jedno `release.yml` z jedną wersją produktu.
-- **Dokumentacja produktu**: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md), RUNBOOK, INSTRUKCJA.
-- **P3**: stosy s1 i s2 przełączone (Portainer: `COMPOSE_PROFILES=grafika,ingest`, „Re-pull image”), pierwsze wspólne wydanie **26.11.11** na obu serwerach.
-- **P4**: repo `sdorpl/VizRS-Live-Playout` zarchiwizowane, katalog lokalny `VizRS CG Playout` (dawniej `VirtRS CG Playout`), kopie wspólnego kodu i zasad bez odwołań do VizRS Live.
+Merge completed 2026-11-16:
+- **P1–P2**: panel in `panel/` of the CG Playout repository (with history), single compose stack with `grafika`/`ingest` profiles, single `docker-compose.live.yml` overlay, single `release.yml` with one product version.
+- **Product documentation**: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md), RUNBOOK, INSTRUKCJA.
+- **P3**: stacks s1 and s2 switched (Portainer: `COMPOSE_PROFILES=grafika,ingest`, "Re-pull image"), first joint release **26.11.11** on both servers.
+- **P4**: `sdorpl/VizRS-Live-Playout` repo archived, local directory `VizRS CG Playout` (formerly `VirtRS CG Playout`), copies of shared code and rules free of references to VizRS Live.
 
-### Stan prac i otwarte plany
+### Work status and open plans
 
-Stan każdej aplikacji – **tylko w jej repozytorium** (jedno źródło stanu; centrum go nie powtarza i nie aktualizuje przy zmianie punktu planu):
+Status of each application – **only in its own repository** (single source of truth for status; the hub does not repeat it and does not update it when a plan item changes):
 
-| Aplikacja | Bieżący etap i następne | Plany |
+| Application | Current stage and next | Plans |
 |---|---|---|
 | VizRS CG System | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md) | [docs/plany/](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/plany/README.md) |
 | VizRS CG Artist | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md) | [docs/README.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/README.md) |
 | VizRS CG Playout | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md) | [docs/plany/](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/plany/README.md) (panel: PLAN-mcr) |
 
-Wydane wersje i minimalne wersje sąsiadów – [ZGODNOSC.md](ZGODNOSC.md). Plany wielu aplikacji naraz: renderer natywny (PLAN-native w CG System, wykonanie w CG System i CG Playout), oddzielenie Artist (PLAN-artist-osobny w CG System); plan porządkowania (P0–P4) i plan refaktoryzacji – zakończone.
+Released versions and minimum neighbor versions – [ZGODNOSC.md](ZGODNOSC.md). Multi-application plans: native renderer (PLAN-native in CG System, implementation in CG System and CG Playout), separating Artist (PLAN-artist-osobny in CG System); cleanup plan (P0–P4) and refactoring plan – completed.
 
-## Licencja
+## License
 
-MIT – [LICENSE](LICENSE). Pakiet współpracuje z [ErsatzTV](https://ersatztv.org) (legacy: zlib, Next: MIT) i nie zawiera
-jego kodu – powered by ErsatzTV.
+MIT – [LICENSE](LICENSE). The suite integrates with [ErsatzTV](https://ersatztv.org) (legacy: zlib, Next: MIT) and contains none of its code – powered by ErsatzTV.

@@ -7,7 +7,7 @@ czeka na wydanie; zostały drobne `translate="no"` (I4b, I5b) – tabela §4. Zn
 po polsku na CI po angielsku; język okna panelu przez pośrednika – poprawione w kolejnych wersjach).
 
 Interfejs wszystkich aplikacji pakietu (Trio, VizRS CG Artist, panel VizRS CG Playout, okna natywne, VizRS AppManager)
-jest wielojęzyczny. Dokumentacja, komentarze, logi i komunikaty w dziennikach zostają po polsku (Z11); wyjątek od 2026-12-01: instrukcje użytkownika (README, przewodniki, szybki start) mają obok przekład angielski (`*.en.md`, `QUICK_START.txt`, bramka `tools/check-en.sh`). Grafika na antenie
+jest wielojęzyczny. Dokumentacja dla programistów, komentarze, logi i komunikaty w dziennikach zostają po polsku (Z11); wyjątek: instrukcje użytkownika (README, przewodniki, szybki start) są od 2026-12-03 domyślnie po angielsku z przekładem polskim obok (`README.pl.md`, `docs/INSTRUKCJA*.md`, `SZYBKI_START.txt`, bramka `tools/check-translations.sh`), a commity i `CHANGELOG.md` – po angielsku. Grafika na antenie
 (`/output`, sceny, teksty stron) to treść użytkownika i nie jest tłumaczona.
 
 ## 1. Decyzje

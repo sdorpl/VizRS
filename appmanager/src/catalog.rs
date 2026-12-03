@@ -142,7 +142,7 @@ pub const APPS: &[App] = &[
         aliases: &[],
         about: "Stanowisko operatora grafiki na żywo z VizRS CG System w oknie natywnym. Wybór i wypełnianie stron, TAKE / CONTINUE / OUT, rundown, karuzele i makra oraz podgląd przezroczystego wyjścia 1920×1080 dla OBS i vMix. Bez serwera zdalnego uruchamia lokalny serwer grafiki, ze zdalnym łączy się tokenem albo kontem panelu; skróty globalne, ikona w zasobniku, wiele monitorów.",
         repo: "sdorpl/VizRS-CG-System",
-        docs: &[("pl", "docs/INSTRUKCJA-poczatkujacy.md"), ("en", "docs/GUIDE-beginner.en.md")],
+        docs: &[("pl", "docs/INSTRUKCJA-poczatkujacy.md"), ("en", "docs/GUIDE-beginner.md")],
         packages: &[
             (Kind::Deb, "vizrs_{v}_amd64.deb", SYS),
             (Kind::Rpm, "vizrs-{v}-1.x86_64.rpm", SYS),
@@ -171,7 +171,7 @@ pub const APPS: &[App] = &[
         aliases: &["VizRS Artist"],
         about: "Edytor scen i animacji grafiki, którą potem gra VizRS Trio. Kanwa 1:1 z prowadnicami i bezpiecznymi strefami, drzewo sceny, oś czasu z presetami ruchu i kluczami, reguły dock. Działa lokalnie bez serwera albo na serwerze zdalnym; gotowe sceny wysyła na serwer albo eksportuje w paczce .cgpack.",
         repo: "sdorpl/VizRS-CG-Artist",
-        docs: &[("pl", "docs/DOKUMENTACJA.md"), ("en", "README.en.md")],
+        docs: &[("pl", "docs/DOKUMENTACJA.md"), ("en", "README.md")],
         packages: &[
             (Kind::Deb, "VizRS.CG.Artist_{v}_amd64.deb", SYS),
             (Kind::Rpm, "VizRS.CG.Artist-{v}-1.x86_64.rpm", SYS),
@@ -202,7 +202,7 @@ pub const APPS: &[App] = &[
         aliases: &["VizRS Live"],
         about: "Okno panelu kanału VizRS CG Playout – automatyki emisji nad ErsatzTV – na serwerze, z logowaniem tokenem albo kontem operatora. Co leci i co następne, warstwy grafiki VizRS, przejęcia anteny przez studio, mozaika podglądów; ramówka, media, EPG, as-run i konta. Podgląd strumieni i grafiki kanału przez lokalnego pośrednika.",
         repo: "sdorpl/VizRS-CG-Playout",
-        docs: &[("pl", "docs/INSTRUKCJA.md"), ("en", "docs/GUIDE.en.md")],
+        docs: &[("pl", "docs/INSTRUKCJA.md"), ("en", "docs/GUIDE.md")],
         packages: &[
             (Kind::Deb, "VizRS-CG-Playout-{v}-amd64.deb", SYS),
             (Kind::Rpm, "VizRS-CG-Playout-{v}-x86_64.rpm", SYS),
@@ -370,7 +370,7 @@ mod tests {
             assert!(a.docs.iter().all(|(_, p)| p.ends_with(".md")), "{}", a.id);
             let base = format!("https://github.com/{}/blob/main/", a.repo);
             assert_eq!(a.docs_url_for("pl"), format!("{base}{}", a.docs[0].1));
-            assert!(a.docs_url_for("en").ends_with(".en.md"), "{}", a.id);
+            assert_ne!(a.docs_url_for("en"), a.docs_url_for("pl"), "{}: brak angielskiej", a.id);
             assert_eq!(a.docs_url_for("de"), a.docs_url_for("en"), "brak języka – angielska");
             assert!(!a.summary().is_empty() && a.summary().len() < a.about.len(), "{}", a.id);
         }

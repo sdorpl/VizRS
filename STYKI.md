@@ -38,8 +38,8 @@ Wspólne formaty zapisu projektów graficznych, wymiany szablonów i stron pomi�
 
 | Element | Dostawca | Klienci | Opis u dostawcy |
 |---|---|---|---|
-| **Format show (`show.json`)** | VizRS CG System | VizRS CG Artist, VizRS CG Playout (odczyt granic stron i miniatur) | [VizRS-CG-System: docs/DOKUMENTACJA.md §3–§4](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#3-model-danych-showjson) |
-| **Paczka belek (`.cgpack`)** | VizRS CG System | VizRS CG Artist, VizRS CG System (Trio, serwer `vizrs`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §8.7](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#87-paczka-belek-i-stron-cgpack) |
+| **Format show (`show.json`)** | VizRS CG System | VizRS CG Artist, VizRS CG Playout (odczyt granic stron i miniatur) | [VizRS-CG-System: docs/DOKUMENTACJA.md §3–§4](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#3-model-danych-show) |
+| **Paczka belek (`.cgpack`)** | VizRS CG System | VizRS CG Artist, VizRS CG System (Trio, serwer `vizrs`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §8.7](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#87-paczka-belek-cgpack) |
 | **Renderer natywny `vizrs-render`** | VizRS CG System | VizRS CG Playout (sidecar `vizrs-cg`, panel) | [VizRS-CG-System: docs/DOKUMENTACJA.md §10.1](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#101-renderer-natywny-vizrs-render) |
 
 ### Szczegóły techniczne elementów styku
@@ -182,7 +182,7 @@ Współdzielone pliki źródłowe, komponenty wyglądu oraz moduły okna natywne
 | **Moduły okna (`gpu.rs`, `scale.rs`, `screen.rs`, `conn_url.rs`)** | VizRS CG System (`source/shell/src/`) | VizRS CG Artist (`src/`), VizRS CG Playout (`panel/desktop/src/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §12](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#12-uruchamianie-opcje-bezpiecze%C5%84stwo) |
 | **Zasady pakietu (`CLAUDE.md`, `AGENTS.md`...)** | VizRS CG System (`CLAUDE.md`, `tools/sync-zasady.sh`) | VizRS CG Artist, VizRS CG Playout, repozytorium nadrzędne VizRS | [VizRS-CG-System: CLAUDE.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CLAUDE.md) |
 | **Języki interfejsu (`i18n.js`, `lang.rs`, `i18n-extract.mjs`)** | VizRS CG System (`source/web/`, `source/shell/src/`, `source/tools/`) | VizRS CG Artist (`web/`, `src/`, `tools/`), VizRS CG Playout (`panel/server/web/`, `panel/desktop/src/`, `panel/scripts/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §9.10](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#910-język-interfejsu) |
-| **Moduły renderera i edycji scen** | VizRS CG System (`source/web/`) | VizRS CG Artist (`web/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §4](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#4-renderowanie-scen-i-tekstu-rendererjs) |
+| **Moduły renderera i edycji scen** | VizRS CG System (`source/web/`) | VizRS CG Artist (`web/`) | [VizRS-CG-System: docs/DOKUMENTACJA.md §4](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md#4-scena-w%C4%99z%C5%82y-w%C5%82a%C5%9Bciwo%C5%9Bci-animacja) |
 
 ### Szczegóły techniczne elementów styku
 - **Zarządzanie kodem wspólnym:** W pakiecie obowiązuje zasada braku zewnętrznych zależności bibliotecznych w rdzeniach serwerów. Kod wspólny nie jest wydzielany do osobnej biblioteki (crate/npm), lecz synchronizowany bezpośrednio w postaci plików źródłowych ze sprawdzaniem zgodności `--check` w CI.

@@ -121,8 +121,8 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   pyta o nic (okno panelu CG Playout na Windows ma instalator tylko dla wszystkich).
 - **Opis i dokumentacja na karcie:** pod nazwą aplikacji krótki opis (wyciąg z README §2, pole `about` w
   `src/catalog.rs`, przekład w słowniku) i odnośniki „dokumentacja ↗” i „wydania ↗”. Dokumentacja w języku interfejsu
-  (pole `docs`): Trio – `docs/INSTRUKCJA-poczatkujacy.md` / `GUIDE-beginner.en.md` CG System, Artist –
-  `docs/DOKUMENTACJA.md` / `README.en.md`, okno panelu – `docs/INSTRUKCJA.md` / `GUIDE.en.md` CG Playout; brak w danym
+  (pole `docs`): Trio – `docs/INSTRUKCJA-poczatkujacy.md` / `GUIDE-beginner.md` CG System, Artist –
+  `docs/DOKUMENTACJA.md` / `README.md`, okno panelu – `docs/INSTRUKCJA.md` / `GUIDE.md` CG Playout; brak w danym
   języku – angielska. Zmiana funkcji aplikacji w README §2 albo przeniesienie instrukcji = zmiana tu.
 - **Języki interfejsu** ([PLAN-i18n.md](PLAN-i18n.md) I6): teksty przez `lang::t/tf` (kopia `lang.rs` z CG System,
   `tools/sync-cg.sh`), słownik `i18n/i18n-<kod>.js`; lista „🌐 Auto · …” w pasku zapisuje wspólny plik `lang` pakietu,

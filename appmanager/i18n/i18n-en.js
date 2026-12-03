@@ -86,7 +86,7 @@ VizRSI18n.add('en', {
   "Podmieniam {path}…": "Replacing {path}…",
   "Programy i funkcje ({how}) pod dawną nazwą: {name}": "Programs and Features ({how}) under a former name: {name}",
   "Przygotowanie…": "Preparing…",
-  "README.en.md": "README.en.md",
+  "README.md": "README.md",
   "sprawdzam instalację…": "checking installation…",
   "sprawdzam wydanie…": "checking release…",
   "Sprawdzam zainstalowane aplikacje i najnowsze wydania…": "Checking installed applications and latest releases…",
