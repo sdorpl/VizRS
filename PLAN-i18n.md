@@ -40,8 +40,13 @@ tym samym commicie z przekładem w każdym słowniku `i18n-<język>.js`; treść
 - **Słownik** `i18n-<kod>.js`: `VizRSI18n.add('<kod>', { … })` – ścisły JSON, klucze posortowane, białe znaki w kluczu
   zwinięte. Pusty przekład (tekst nie jest UI) jest zapisywany jako klucz = klucz.
 - **Narzędzie** `i18n-extract.mjs` (kopie jak rdzeń): `missing`, `merge` (zakłada słownik nowego języka – kod z nazwy
-  pliku), `check`, `unused`. Źródła: HTML, JS i Rust okien (plik podany wprost – wszystkie napisy, z katalogu –
-  `lang::t/tf/tr("…")` i `error(app, "…")`).
+  pliku), `check`, `unused`. Źródła: HTML, JS i Rust okien (plik podany wprost – wszystkie napisy bez modułu testów, z
+  katalogu – `lang::t/tf/tr("…")` i `error(app, "…")`). Z JS: napisy i szablony, także zagnieżdżone we wstawce
+  `${…}` (wstawka z HTML dzieli tekst jak znacznik), wartości obiektów `…LABELS` i pól `label` / `title` / `placeholder` /
+  `hint` / `short` (też pojedyncze słowa); z HTML także `data-hint` i wersaliki. Pomija wartości CSS, nazwy plików i
+  atrybuty techniczne (`class:`, `type:`…); różne wyrażenia we wstawkach dostają różne nazwy. Test:
+  `source/tests/i18n-extract.mjs` (CG System). Treść użytkownika (kanwa, nazwy) – `translate="no"`, bo słownik ma też
+  pojedyncze słowa.
 - **Bramka** `i18n-check.sh`: CG System `source/tools/`, Artist `tools/`, CG Playout `panel/scripts/`.
 - **Pliki dostępne bez logowania** (`/i18n.js`, `/i18n-<kod>.js`), bo ekran logowania też jest tłumaczony; nie ma w nich
   danych.
