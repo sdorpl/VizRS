@@ -159,7 +159,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 | Okno panelu CG Playout na Windows tylko dla użytkownika | instalator NSIS `installMode: perMachine` (Program Files), CI instaluje i odinstalowuje | VizRS CG Playout 26.11.41 |
 | Okno panelu na Linuksie tylko AppImage | `.deb` (GStreamer z systemu) i `.rpm`; CI instaluje `.deb` i uruchamia okno z instalacji | VizRS CG Playout 26.11.41 |
 | Trio na Fedorze / openSUSE tylko AppImage | `.rpm` (`deploy/rpm/build.sh`), wydanie instaluje go w kontenerze Fedory | VizRS CG System 26.11.17 |
-| Ta sama ikona trzech aplikacji | litera aplikacji (T / A / P) na ikonie w AppManagerze | AppManager |
+| Ta sama ikona trzech aplikacji | własna ikona każdej aplikacji z napisem VizRS (od 26.12.7; wcześniej litera T / A / P na wspólnej ikonie) | AppManager 26.12.7 |
 | Instalatory Windows wymagające administratora | uruchamiane przez `Start-Process -Verb RunAs` (okno UAC), anulowanie = komunikat | AppManager |
 
 AppManager wybiera pierwszą paczkę z listy, która **jest** w wydaniu – ze starszym wydaniem (bez `.deb` / `.rpm`) bierze
