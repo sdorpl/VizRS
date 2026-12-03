@@ -119,7 +119,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   konsoli), `msiexec /quiet` (było `/passive` – pasek postępu), Inno Setup `/VERYSILENT`, NSIS `/S`. Zostaje tylko
   okno uprawnień systemu przy instalacji dla wszystkich (pkexec, UAC, hasło macOS) – instalacja „tylko dla mnie” nie
   pyta o nic (okno panelu CG Playout na Windows ma instalator tylko dla wszystkich).
-- **`.msi` z oknem UAC (po 26.12.4):** od 26.12.3 `msiexec /quiet` szedł bez podniesienia uprawnień, a w trybie
+- **`.msi` z oknem UAC (26.12.5):** od 26.12.3 `msiexec /quiet` szedł bez podniesienia uprawnień, a w trybie
   `/quiet` msiexec nie pokazuje okna UAC – instalacja CG Artist dla wszystkich (paczka `.msi`) na Windows kończyła się
   błędem. Teraz `msiexec` przez `Start-Process -Verb RunAs` jak instalatory `.exe`, ścieżka paczki w cudzysłowie
   (katalog tymczasowy ze spacją); kod 3010 (zalecany restart) = sukces, 1602 = anulowano, 1618 = trwa inna instalacja.
@@ -133,7 +133,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
   więc okna Trio, Artist i panelu uruchomione później mówią tym samym językiem. Bramka `tools/i18n-check.sh` (wyciąg
   bierze `t/tf("…")` z `src/` i wszystkie napisy `src/catalog.rs`; pojedyncze słowo z małej litery i wzorzec bez innego
   tekstu niż `{…}` i nawiasy wyciąg pomija – takich kluczy unikaj).
-- **O programie (po 26.12.4):** przycisk „O programie” w pasku (i F1) otwiera okno z tą samą treścią co „Pomoc → O programie”
+- **O programie (26.12.5):** przycisk „O programie” w pasku (i F1) otwiera okno z tą samą treścią co „Pomoc → O programie”
   w oknach Trio, Artist i panelu ([ZASADY.md](ZASADY.md) Z14): logo, nazwa i wersja, rola, `vizrs-appmanager {v}, egui`
   z systemem i paczką, katalog ustawień (`Dane:`), © VizRS, licencja MIT i `THIRD-PARTY.md`, odnośnik „Wydania na
   GitHubie”; zamyka OK, Esc albo klik obok. AppManager nie ma paska menu, więc zamiast pozycji menu – przycisk
