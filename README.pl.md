@@ -1,4 +1,4 @@
-<!-- translation-source: README.md 63b2f52e9981 -->
+<!-- translation-source: README.md dc32ef0a07f4 -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -19,9 +19,10 @@ Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-L
 | [README.md](README.md) | angielski oryginał tego pliku (GitHub pokazuje go domyślnie); instrukcje użytkownika aplikacji też są dwujęzyczne: angielskie `README.md` i `docs/GUIDE*.md`, polskie przekłady `README.pl.md` i `docs/INSTRUKCJA*.md` (zasada Z11 w [ZASADY.md](ZASADY.md)) |
 | [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
 | [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
-| [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z13), niezgodności do usunięcia (N1–N8) |
+| [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z14), niezgodności do usunięcia (N1–N8) |
 | [PLAN-i18n.md](PLAN-i18n.md) | **wielojęzyczny interfejs** wszystkich aplikacji (strony i okna): polski jako język źródłowy, słowniki `i18n-<język>.js` (na razie angielski), wykrywanie języka i wybór ręczny, wspólne `i18n.js` i `lang.rs` z CG System, punkty I1–I8 |
 | [PLAN-appmanager.md](PLAN-appmanager.md) | **VizRS AppManager** (`appmanager/`, egui) – instalacja, aktualizacja i uruchamianie okien pakietu z wydań GitHuba; analiza „cały pakiet na egui” i decyzja (tylko AppManager), etapy E1–E5 |
+| [PLAN-ui.md](PLAN-ui.md) | **spójny interfejs całego pakietu** (zasada Z14): komponenty wspólnego `vizrs-ui.css`, czcionka Inter w pakiecie, nagłówek w jednym wierszu z ikoną aplikacji i jedną pigułką stanu, wspólne okna dialogowe, AppManager w egui; punkty U0–U8 |
 | [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – propozycja z decyzjami D1–D5, najpierw Tauri 2.13 (K0) |
 | [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) | decyzje D1–D10 i połączenie VizRS Live z CG Playout (zakończone 2026-11-16) – zapis historyczny |
 | [PLAN-REFAKTORYZACJI.md](PLAN-REFAKTORYZACJI.md) | refaktoryzacja pakietu (zakończona, wydana 2026-11-19) – zapis historyczny |
@@ -237,7 +238,7 @@ Uwagi:
   Programach i funkcjach, `.app` poza `/Applications`). Od 26.12.3 aktualizuje także siebie z wydań `appmanager-v*`
   (paczka w formacie, w którym jest zainstalowany, potem ponowne uruchomienie).
 - **Ikony:** każda aplikacja ma własną ikonę z jednej rodziny – znak aplikacji nad napisem **VizRS** (od VizRS CG System 26.12.4, VizRS CG Artist 26.12.7, VizRS CG Playout 26.12.5, AppManagera 26.12.7).
-- **Spójny UI** (zasada Z14): każdy ekran ma wygląd wspólnego `vizrs-ui.css` – czcionkę Inter dołączoną do pakietu i nagłówek w jednym wierszu z ikoną aplikacji jako logo i jedną pigułką stanu (od VizRS CG System 26.12.5, VizRS CG Artist 26.12.8).
+- **Spójny UI** ([PLAN-ui.md](PLAN-ui.md), zasada Z14): każdy ekran ma wygląd wspólnego `vizrs-ui.css` – czcionkę Inter dołączoną do pakietu i nagłówek w jednym wierszu z ikoną aplikacji jako logo i jedną pigułką stanu (od VizRS CG System 26.12.5, VizRS CG Artist 26.12.8).
 - **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
   uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
 - **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza
