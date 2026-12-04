@@ -24,21 +24,23 @@ FONT_SRC="$CG/source/web/fonts/inter"
 FONT_DST="$TOP/assets/fonts"
 FONTS="inter-latin-400-normal inter-latin-ext-400-normal inter-latin-600-normal inter-latin-ext-600-normal inter-latin-700-normal inter-latin-ext-700-normal"
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
-font_sums() { (cd "$FONT_SRC" && for f in $FONTS; do sha256 "$f.woff2"; done); }
+# „suma  plik”: Git Bash na Windows wypisuje „suma *plik”, a checkout może mieć CRLF – oba ujednolicone
+font_sums() { (cd "$FONT_SRC" && for f in $FONTS; do sha256 "$f.woff2"; done) | tr -d '\r' | sed 's/ \*/  /'; }
+saved_sums() { tr -d '\r' < "$FONT_DST/SOURCES.sha256"; }
 
 if [ -n "$CHECK" ]; then
   bad=0
   for p in $FILES; do
     cmp -s "$CG/${p%%:*}" "$TOP/${p#*:}" || { echo "różni się: ${p#*:}" >&2; bad=1; }
   done
-  font_sums | cmp -s - "$FONT_DST/SOURCES.sha256" || { echo "różni się: assets/fonts/ (czcionka Inter w CG System zmieniona – tools/sync-cg.sh z WAWOFF2_DIR)" >&2; bad=1; }
+  [ "$(font_sums)" = "$(saved_sums)" ] || { echo "różni się: assets/fonts/ (czcionka Inter w CG System zmieniona – tools/sync-cg.sh z WAWOFF2_DIR)" >&2; bad=1; }
   for f in $FONTS; do [ -s "$FONT_DST/$f.ttf" ] || { echo "brak: assets/fonts/$f.ttf" >&2; bad=1; }; done
   [ $bad = 0 ] && echo "lang.rs, i18n-extract.mjs, appimage-update-info.sh i czcionka Inter zgodne z CG System ($(git -C "$CG" describe --tags --always 2>/dev/null || echo '?'))"
   exit $bad
 fi
 
 for p in $FILES; do cp "$CG/${p%%:*}" "$TOP/${p#*:}"; done
-if ! font_sums | cmp -s - "$FONT_DST/SOURCES.sha256"; then
+if [ "$(font_sums)" != "$(saved_sums)" ]; then
   [ -n "$WAWOFF2_DIR" ] && [ -d "$WAWOFF2_DIR/node_modules/wawoff2" ] || {
     echo "Czcionka Inter w CG System inna niż w assets/fonts/ – ustaw WAWOFF2_DIR (npm i wawoff2 w osobnym katalogu)" >&2; exit 2; }
   for f in $FONTS; do
