@@ -24,7 +24,7 @@ use crate::release::{self, Release};
 use crate::selfupdate::{self, Install};
 use crate::settings::Settings;
 use crate::system::{self, Installed};
-use crate::theme::{self, semibold};
+use crate::theme::{self, bold, semibold};
 
 /// Paczka do wyboru: rodzaj, plik, rozmiar.
 type Pkg = (Kind, String, u64);
@@ -716,11 +716,7 @@ impl Manager {
                 ui.vertical_centered(|ui| {
                     ui.add(egui::Image::new(&self.logo).fit_to_exact_size(Vec2::splat(64.0)));
                     ui.add_space(6.0);
-                    ui.label(
-                        RichText::new("VizRS AppManager")
-                            .font(semibold(18.0))
-                            .color(theme::TEXT),
-                    );
+                    ui.label(RichText::new("VizRS AppManager").font(bold(18.0)).color(theme::TEXT));
                     ui.label(
                         RichText::new(tf("Wersja {v}", &[("v", v)]))
                             .size(13.0)
@@ -861,9 +857,10 @@ impl eframe::App for Manager {
                 ui.horizontal(|ui| {
                     ui.add(egui::Image::new(&self.logo).fit_to_exact_size(Vec2::splat(26.0)));
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    ui.label(RichText::new("Viz").font(semibold(18.0)).color(theme::TEXT));
-                    ui.label(RichText::new("RS").font(semibold(18.0)).color(theme::ACC));
-                    ui.label(RichText::new(" AppManager").size(18.0).color(theme::TEXT2));
+                    // jak `.brand` w vizrs-ui.css: VizRS pogrubione, nazwa aplikacji 600 przygaszona
+                    ui.label(RichText::new("Viz").font(bold(18.0)).color(theme::TEXT));
+                    ui.label(RichText::new("RS").font(bold(18.0)).color(theme::ACC));
+                    ui.label(RichText::new(" AppManager").font(semibold(18.0)).color(theme::DIM));
                     ui.spacing_mut().item_spacing.x = 8.0;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         self.lang_ui(ui, ctx);

@@ -39,33 +39,63 @@ pub const R_SM: u8 = 6;
 pub const R: u8 = 10;
 
 pub const SEMIBOLD: &str = "inter-semibold";
+pub const BOLD: &str = "inter-bold";
 
+/// 600 – przyciski, etykiety, nazwy aplikacji (`font-weight: 600` w `vizrs-ui.css`)
 pub fn semibold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(SEMIBOLD.into()))
 }
 
-pub fn install(ctx: &egui::Context) {
+/// 700 – logo i nagłówki (`.brand`, `.head h1` w `vizrs-ui.css`)
+pub fn bold(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(BOLD.into()))
+}
+
+/// Inter ze stron pakietu (PLAN-ui U1): pliki `assets/fonts/inter-{latin,latin-ext}-{400,600,700}-normal.ttf` to
+/// rozpakowane `woff2` z VizRS CG System (`tools/sync-cg.sh`). Każda grubość = dwa podzbiory (latin, latin-ext) jako
+/// jedna rodzina egui; znaki spoza nich (cyrylica nazw języków, strzałki) – z czcionek domyślnych egui.
+const INTER: [(u16, &[u8], &[u8]); 3] = [
+    (
+        400,
+        include_bytes!("../assets/fonts/inter-latin-400-normal.ttf"),
+        include_bytes!("../assets/fonts/inter-latin-ext-400-normal.ttf"),
+    ),
+    (
+        600,
+        include_bytes!("../assets/fonts/inter-latin-600-normal.ttf"),
+        include_bytes!("../assets/fonts/inter-latin-ext-600-normal.ttf"),
+    ),
+    (
+        700,
+        include_bytes!("../assets/fonts/inter-latin-700-normal.ttf"),
+        include_bytes!("../assets/fonts/inter-latin-ext-700-normal.ttf"),
+    ),
+];
+
+pub fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
-    fonts.font_data.insert(
-        "inter".into(),
-        Arc::new(FontData::from_static(include_bytes!(
-            "../assets/fonts/Inter-Regular.ttf"
-        ))),
-    );
-    fonts.font_data.insert(
-        SEMIBOLD.into(),
-        Arc::new(FontData::from_static(include_bytes!(
-            "../assets/fonts/Inter-SemiBold.ttf"
-        ))),
-    );
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    for (weight, latin, ext) in INTER {
+        let names = [format!("inter-{weight}"), format!("inter-{weight}-ext")];
+        for (name, data) in names.iter().zip([latin, ext]) {
+            fonts
+                .font_data
+                .insert(name.clone(), Arc::new(FontData::from_static(data)));
+        }
+        let mut family = names.to_vec();
+        family.extend(fallback.iter().cloned());
+        let key = match weight {
+            400 => FontFamily::Proportional,
+            600 => FontFamily::Name(SEMIBOLD.into()),
+            _ => FontFamily::Name(BOLD.into()),
+        };
+        fonts.families.insert(key, family);
+    }
     fonts
-        .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .insert(0, "inter".into());
-    let mut semi = vec![SEMIBOLD.to_string()];
-    semi.extend(fonts.families[&FontFamily::Proportional].iter().cloned());
-    fonts.families.insert(FontFamily::Name(SEMIBOLD.into()), semi);
+}
+
+pub fn install(ctx: &egui::Context) {
+    let fonts = fonts();
     ctx.set_fonts(fonts);
 
     let mut v = Visuals::dark();
@@ -106,9 +136,35 @@ pub fn install(ctx: &egui::Context) {
             (TextStyle::Small, FontId::proportional(11.5)),
             (TextStyle::Body, FontId::proportional(13.5)),
             (TextStyle::Button, FontId::proportional(13.5)),
-            (TextStyle::Heading, semibold(18.0)),
+            (TextStyle::Heading, bold(18.0)),
             (TextStyle::Monospace, FontId::monospace(12.0)),
         ]
         .into();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inter_first_in_every_weight() {
+        let f = fonts();
+        for (family, weight) in [
+            (FontFamily::Proportional, 400),
+            (FontFamily::Name(SEMIBOLD.into()), 600),
+            (FontFamily::Name(BOLD.into()), 700),
+        ] {
+            let list = &f.families[&family];
+            assert_eq!(list[0], format!("inter-{weight}"));
+            assert_eq!(list[1], format!("inter-{weight}-ext"));
+            // znaki spoza podzbiorów Intera – z czcionek domyślnych egui
+            assert!(list.len() > 2, "{family:?} bez czcionek zapasowych");
+        }
+        for (_, latin, ext) in INTER {
+            for data in [latin, ext] {
+                assert_eq!(&data[..4], &[0, 1, 0, 0], "to nie TrueType");
+            }
+        }
+    }
 }

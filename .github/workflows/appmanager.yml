@@ -28,7 +28,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - name: Wersja CG System dla wspólnych plików (lang.rs, i18n-extract.mjs, appimage-update-info.sh)
+      - name: Wersja CG System dla wspólnych plików (lang.rs, i18n-extract.mjs, appimage-update-info.sh, czcionka Inter)
         id: cg
         run: echo "ref=$(cat CG_SYSTEM)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
@@ -40,6 +40,7 @@ jobs:
             source/shell/src/lang.rs
             source/tools/i18n-extract.mjs
             deploy/appimage/update-info.sh
+            source/web/fonts/inter/
           sparse-checkout-cone-mode: false
       - name: Wspólne pliki zgodne z CG System
         run: tools/sync-cg.sh --check ../cg
