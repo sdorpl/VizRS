@@ -2,7 +2,7 @@
 
 Stan: **wdrażany (od 2026-12-04)** – użytkownik zatwierdził kierunek z makiety (U-D1, 2026-12-04); kolejność: CG System
 (źródło wyglądu) → Artist → panel CG Playout i AppManager. Wydane: VizRS CG System 26.12.5, VizRS CG Artist 26.12.8
-(U1, U3, U8); w toku: panel VizRS CG Playout 26.12.6, AppManager 26.12.8. Zasada Z14 (ZASADY.md) obejmuje dziś tylko tokeny `vizrs-ui.css`, menu okien i okno „O programie”;
+(U1, U3, U8), panel VizRS CG Playout 26.12.7 (U1, U3), VizRS AppManager 26.12.9 (U1). Następne: U0, U2, U4–U7. Zasada Z14 przed rozszerzeniem obejmowała tylko tokeny `vizrs-ui.css`, menu okien i okno „O programie”;
 użytkownik (2026-12-03): spójność dotyczy **całego UI wszystkich aplikacji** – układu, nagłówków, pasków narzędzi,
 kontrolek, okien dialogowych, komunikatów, typografii i ikon.
 
@@ -39,9 +39,9 @@ CG Playout (strony, okno), VizRS AppManager (egui). Źródło wspólnego wygląd
 | Punkt | Zakres | Wymaga | Stan |
 |---|---|---|---|
 | U0 | Inwentarz: każdy ekran i kontrolka czterech aplikacji (tabela komponent × aplikacja, zrzuty PL i EN), lista lokalnych reguł do usunięcia | – | propozycja |
-| U1 | Inter w `vizrs-ui.css` (`@font-face` na wbudowanych `/fonts/inter-*.woff2`), kopie w Artist i panelu; egui – `theme.rs` | U-D4 | częściowo – CG System 26.12.5 i Artist 26.12.8 (2026-12-04); panel – pliki Intera wbudowane w `vizrs-live` pod `/fonts/` (kopia `panel/scripts/sync-ui.sh`), wydanie 26.12.6 w toku; AppManager – czeka |
+| U1 | Inter w `vizrs-ui.css` (`@font-face` na wbudowanych `/fonts/inter-*.woff2`), kopie w Artist i panelu; egui – `theme.rs` | U-D4 | zrobione – CG System 26.12.5 i Artist 26.12.8 (2026-12-04); CG Playout 26.12.7 – pliki Intera wbudowane w `vizrs-live` pod `/fonts/` (kopia `panel/scripts/sync-ui.sh`; znacznik 26.12.6 bez wydania); AppManager 26.12.9 – te same pliki rozpakowane do TTF (`appmanager/tools/sync-cg.sh`, sumy źródeł w `assets/fonts/SOURCES.sha256`) |
 | U2 | Komponenty w `vizrs-ui.css` wg U-D2 + strona `/ui-kit` w CG System | U-D1, U-D2 | propozycja |
-| U3 | Nagłówek w jednym wierszu (`.topbar` w `vizrs-ui.css`: bez łamania, zwarte listy, akcje bez ramki, logo `--logo` z ikoną aplikacji) + pasek stanu; strona startowa i logowanie CG System, Trio, Artist, panel | U-D3 | częściowo – CG System 26.12.5 (Trio: paczki i kopie show w menu ▾ Show; strona startowa z nagłówkiem) i Artist 26.12.8 (pigułka stanu w nagłówku), sprawdzone przy 1280 i 1440 px; panel – jedna pigułka stanu, logo `/icon.svg`, zwarty wybór języka, zegar i konto w jednym wierszu (1024–1440 px; telefon – szuflada ☰), wydanie 26.12.6 w toku |
+| U3 | Nagłówek w jednym wierszu (`.topbar` w `vizrs-ui.css`: bez łamania, zwarte listy, akcje bez ramki, logo `--logo` z ikoną aplikacji) + pasek stanu; strona startowa i logowanie CG System, Trio, Artist, panel | U-D3 | zrobione w stronach – CG System 26.12.5 (Trio: paczki i kopie show w menu ▾ Show; strona startowa z nagłówkiem) i Artist 26.12.8 (pigułka stanu w nagłówku), sprawdzone przy 1280 i 1440 px; panel – jedna pigułka stanu, logo `/icon.svg`, zwarty wybór języka, zegar i konto w jednym wierszu (1024–1440 px; telefon – szuflada ☰) – CG Playout 26.12.7; nagłówek okna AppManagera (egui) – w U6 |
 | U4 | Usunięcie lokalnych definicji kontrolek: Trio `trio.html`, Artist `artist.html` / `ui.css` / `native.css`, panel `style.css` – zostaje tylko układ | U2 | propozycja |
 | U5 | Wspólne toast, okno potwierdzenia (zamiast `confirm()` w przeglądarce) i menu kontekstowe – moduł JS w CG System (kopie jak `dom.js`) | U2 | propozycja |
 | U6 | AppManager: przyciski, karty, pigułki, nagłówek jak `.appbar` w `ui.rs` / `theme.rs` | U1, U2 | propozycja |
