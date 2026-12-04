@@ -1,4 +1,4 @@
-<!-- translation-source: README.md 789b8643f7fc -->
+<!-- translation-source: README.md 63b2f52e9981 -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -140,7 +140,7 @@ Domyślnie działa w pełni lokalnie, bez serwera; może też pracować wprost n
 
 - **Kanwa**: zaznaczanie wielu elementów i edycja zbiorcza, uchwyty rozmiaru i obrotu, wyrównywanie i rozkład, schowek między scenami, edycja tekstu wprost na kanwie, zaokrąglanie pojedynczych rogów.
 - **Prowadnice i tła podglądu**: siatki, bezpieczne strefy (EBU R 95, 4:3, 14:9), podkłady (kolor, chroma key, szachownica).
-- **Oś czasu**: presety ruchu (wejście, pętla, wyjście, animacje tekstu) i klucze właściwości w jednym widoku; rozbijanie presetu na klucze i preset z zaznaczonych kluczy; maski z innego węzła.
+- **Oś czasu**: presety ruchu (wejście, pętla, wyjście, animacje tekstu) i klucze właściwości w jednym widoku; rozbijanie presetu na klucze i preset z zaznaczonych kluczy; maski z innego węzła. Edycja kluczy jak w After Effects / Blenderze (od 26.12.6): zaznaczanie wszystkich, ramką i wierszem, przesuwanie o klatkę, przyciąganie, rozciąganie i odwracanie w czasie, przesunięcie wartości, auto-klucz.
 - **Sceny odniesienia i dock**: inne sceny projektu w tle (według warstw), pomiar odstępów (Alt), ostrzeżenia o kolizjach; reguły dock z podglądem ruchu i ustawianiem przesunięcia przeciąganiem.
 - **Magazyn lokalny** w formacie serwera (`show.json`, `assets/`, presety) ze sprawdzaniem modelem `vizrs-model`; blokada katalogu przed równoczesnym serwerem, kopie przy każdym zapisie, kopie robocze do odzyskania po awarii.
 - **Wysyłka na serwer** (deploy): stan każdej sceny (nowa, zmieniona, obca, konflikt nazwy, na antenie) i wysłanie wybranych scen z zasobami, z kontrolą rewizji; token albo sesja konta zostaje w programie, nie trafia do strony.
@@ -236,6 +236,8 @@ Uwagi:
   instalacje spoza siebie i pod dawnymi nazwami (AppImage z Gear Lever, pakiet `viz-rs-live`, „VizRS Live” w
   Programach i funkcjach, `.app` poza `/Applications`). Od 26.12.3 aktualizuje także siebie z wydań `appmanager-v*`
   (paczka w formacie, w którym jest zainstalowany, potem ponowne uruchomienie).
+- **Ikony:** każda aplikacja ma własną ikonę z jednej rodziny – znak aplikacji nad napisem **VizRS** (od VizRS CG System 26.12.4, VizRS CG Artist 26.12.7, VizRS CG Playout 26.12.5, AppManagera 26.12.7).
+- **Spójny UI** (zasada Z14): każdy ekran ma wygląd wspólnego `vizrs-ui.css` – czcionkę Inter dołączoną do pakietu i nagłówek w jednym wierszu z ikoną aplikacji jako logo i jedną pigułką stanu (od VizRS CG System 26.12.5, VizRS CG Artist 26.12.8).
 - **Podpisy:** instalatory Windows i paczki macOS nie są podpisane (SmartScreen, Gatekeeper ostrzegają przy pierwszym
   uruchomieniu) – brak certyfikatów Authenticode / Apple Developer ID.
 - **Linux:** okna wymagają systemowego WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); AppImage budowane na Ubuntu 22.04 (starsza
