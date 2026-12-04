@@ -12,7 +12,7 @@
 # Zasoby Windows (ikona pliku, manifest, VERSIONINFO) – build.rs składa plik .res sam, bez crate'a i rc.exe.
 [package]
 name = "vizrs-appmanager"
-version = "26.12.8"
+version = "26.12.9"
 license = "MIT"
 edition = "2021"
 description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"
