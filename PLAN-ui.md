@@ -1,9 +1,10 @@
 # PLAN – spójny interfejs całego pakietu VizRS (UI)
 
 Stan: **wdrażany (od 2026-12-04)** – użytkownik zatwierdził kierunek z makiety (U-D1, 2026-12-04); kolejność: CG System
-(źródło wyglądu) → Artist → panel CG Playout i AppManager. Wydane: VizRS CG System 26.12.5, VizRS CG Artist 26.12.8
-(U1, U3, U8), panel VizRS CG Playout 26.12.7 (U1, U3), VizRS AppManager 26.12.9 (U1). U0 (inwentarz, §4) zrobiony
-2026-12-06; U2 (komponenty w `vizrs-ui.css`, wzorzec `/ui-kit`) – wydane w VizRS CG System 26.12.6 (2026-12-06). U4 w toku – Trio, strona startowa, panel i Artist w `main` (czeka na wydania). Następne: U5–U7. Zasada Z14 przed rozszerzeniem obejmowała tylko tokeny `vizrs-ui.css`, menu okien i okno „O programie”;
+(źródło wyglądu) → Artist → panel CG Playout i AppManager. Wydane: VizRS CG System 26.12.5 (U1, U3, U8),
+26.12.6 (U2) i 26.12.7 (U4), VizRS CG Artist 26.12.8 (U1, U3) i 26.12.9 (U4), panel VizRS CG Playout 26.12.7 (U1, U3)
+i 26.12.8 (U4), VizRS AppManager 26.12.9 (U1). U0 (inwentarz, §4) zrobiony
+2026-12-06; U2 (komponenty w `vizrs-ui.css`, wzorzec `/ui-kit`) – wydane w VizRS CG System 26.12.6 (2026-12-06). U4 wydane: VizRS CG System 26.12.7, VizRS CG Artist 26.12.9, VizRS CG Playout 26.12.8. Następne: U5–U7. Zasada Z14 przed rozszerzeniem obejmowała tylko tokeny `vizrs-ui.css`, menu okien i okno „O programie”;
 użytkownik (2026-12-03): spójność dotyczy **całego UI wszystkich aplikacji** – układu, nagłówków, pasków narzędzi,
 kontrolek, okien dialogowych, komunikatów, typografii i ikon.
 
@@ -43,7 +44,7 @@ CG Playout (strony, okno), VizRS AppManager (egui). Źródło wspólnego wygląd
 | U1 | Inter w `vizrs-ui.css` (`@font-face` na wbudowanych `/fonts/inter-*.woff2`), kopie w Artist i panelu; egui – `theme.rs` | U-D4 | zrobione – CG System 26.12.5 i Artist 26.12.8 (2026-12-04); CG Playout 26.12.7 – pliki Intera wbudowane w `vizrs-live` pod `/fonts/` (kopia `panel/scripts/sync-ui.sh`; znacznik 26.12.6 bez wydania); AppManager 26.12.9 – te same pliki rozpakowane do TTF (`appmanager/tools/sync-cg.sh`, sumy źródeł w `assets/fonts/SOURCES.sha256`) |
 | U2 | Komponenty w `vizrs-ui.css` wg U-D2 + strona `/ui-kit` w CG System | U-D1, U-D2 | zrobione – VizRS CG System 26.12.6 (2026-12-06): nowe `.seg-group`, `input.switch`, `.ctxmenu`, `.led`, `button.danger.solid`, `.sec` poza formularzem; z `ui.css` do rdzenia – `.tb`, `.list .item`, `.statusbar`, `kbd`, `.topbar nav`, okna pytań `dialogs.js` (`.dlg-*`), `.toast.err`; galeria `/ui-kit` (tylko `vizrs-ui.css`, PL/EN, test `tests/e2e/ui-kit.js`). Artist i panel dostają je z kopią rdzenia przy U4 |
 | U3 | Nagłówek w jednym wierszu (`.topbar` w `vizrs-ui.css`: bez łamania, zwarte listy, akcje bez ramki, logo `--logo` z ikoną aplikacji) + pasek stanu; strona startowa i logowanie CG System, Trio, Artist, panel | U-D3 | zrobione w stronach – CG System 26.12.5 (Trio: paczki i kopie show w menu ▾ Show; strona startowa z nagłówkiem) i Artist 26.12.8 (pigułka stanu w nagłówku), sprawdzone przy 1280 i 1440 px; panel – jedna pigułka stanu, logo `/icon.svg`, zwarty wybór języka, zegar i konto w jednym wierszu (1024–1440 px; telefon – szuflada ☰) – CG Playout 26.12.7; nagłówek okna AppManagera (egui) – w U6 |
-| U4 | Usunięcie lokalnych definicji kontrolek: Trio `trio.html`, Artist `artist.html` / `ui.css` / `native.css`, panel `style.css` – zostaje tylko układ | U2 | w toku (2026-12-06): Trio i strona startowa – `main` CG System (`.led`, `.seg-group`, `.tb`, `.ctxmenu`, okno ⚙ Stan jako `.overlay .dialog`, `.statusbar`; edytor tickera przez `dialogs.js`); panel – `main` CG Playout (`.sec`, `.led`, `.tabs`; kopia rdzenia z CG System 533e27c); Artist – `main` CG Artist (`.ctxmenu`, zakładki `.seg-group`, narzędzia widoku `.tb`, nagłówki `.sec`; w przeglądarce okna pakietu zamiast `alert`/`confirm`/`prompt`); zostają: w panelu `.picks` i `button.big` (warianty komend – do ustalenia), w Artist `.chip` (wyjątek) |
+| U4 | Usunięcie lokalnych definicji kontrolek: Trio `trio.html`, Artist `artist.html` / `ui.css` / `native.css`, panel `style.css` – zostaje tylko układ | U2 | zrobione – VizRS CG System 26.12.7, VizRS CG Artist 26.12.9, VizRS CG Playout 26.12.8 (2026-12-06): Trio i strona startowa (`.led`, `.seg-group`, `.tb`, `.ctxmenu`, okno ⚙ Stan jako `.overlay .dialog`, `.statusbar`; edytor tickera przez `dialogs.js`); panel (`.sec`, `.led`, `.tabs`); Artist (`.ctxmenu`, zakładki `.seg-group`, narzędzia widoku `.tb`, nagłówki `.sec`; w przeglądarce okna pakietu zamiast `alert`/`confirm`/`prompt`); zostają: w panelu `.picks` i `button.big` (warianty komend – do ustalenia), w Artist `.chip` (wyjątek) |
 | U5 | Wspólne toast, okno potwierdzenia (zamiast `confirm()` w przeglądarce) i menu kontekstowe – moduł JS w CG System (kopie jak `dom.js`) | U2 | propozycja |
 | U6 | AppManager: przyciski, karty, pigułki, nagłówek jak `.appbar` w `ui.rs` / `theme.rs` | U1, U2 | propozycja |
 | U7 | Bramka spójności (U-D5) w CI każdej aplikacji | U2–U4 | propozycja |
@@ -109,9 +110,9 @@ kalendarz, EPG, edytory reguł i komend panelu, układ telefonu.
 - **Nazwy klas**: `.seg` i `.menu` są już używane w Artist (segmenty osi czasu, komentarze), więc
   nowe klasy rdzenia to `.seg-group` i `.ctxmenu`; `.dot` zostaje lokalne do U4 (w Artist `button.dot` to znacznik
   zakładki), w rdzeniu – `.led`.
-- **Przekład:** rdzeń `i18n.js` pomija cały `<textarea>` razem z atrybutem `placeholder` – podpowiedzi w polach
-  wielowierszowych zostają po polsku (Trio: makra, Word Replace; panel: zdarzenia, Audycje LIVE; `/ui-kit`). Poprawka –
-  w `i18n.js` CG System (atrybuty tak, treść nie), osobno od PLAN-ui.
+- **Przekład:** rdzeń `i18n.js` pomijał cały `<textarea>` razem z atrybutem `placeholder` – podpowiedzi w polach
+  wielowierszowych zostawały po polsku. Poprawione w VizRS CG System 26.12.7 (atrybuty tłumaczone, treść nie; kopie
+  w VizRS CG Artist 26.12.9 i VizRS CG Playout 26.12.8).
 - **Natywne kontrolki przeglądarki** (`input[type=file]` „Choose File”, systemowe listy) mówią językiem systemu – bez zmian.
 - Panel nie ma menu kontekstowego ani paska narzędzi; Trio i Artist w oknie natywnym używają menu systemowego (`native.js`)
   – `.ctxmenu` jest dla przeglądarki i menu ▾.
