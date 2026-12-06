@@ -23,7 +23,8 @@ publish = false
 
 [dependencies]
 eframe = { version = "0.37", default-features = false, features = ["glow", "accesskit", "default_fonts", "wayland", "x11"] }
-egui = "0.37"
+# monochrome_emoji_fonts: czcionki zapasowe egui ze strzałkami i symbolami (↗, 🌐) – bez nich egui 0.37 rysuje kwadraty
+egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde_json = "1"
 png = "0.18"

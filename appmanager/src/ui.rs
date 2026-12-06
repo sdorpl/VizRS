@@ -24,7 +24,7 @@ use crate::release::{self, Release};
 use crate::selfupdate::{self, Install};
 use crate::settings::Settings;
 use crate::system::{self, Installed};
-use crate::theme::{self, bold, semibold};
+use crate::theme::{self, bold, button, button_acc, pill, sec, semibold, Tone};
 
 /// Paczka do wyboru: rodzaj, plik, rozmiar.
 type Pkg = (Kind, String, u64);
@@ -660,7 +660,7 @@ impl Manager {
                                     t("Pobranie, sprawdzenie sumą SHA-256 i instalacja w tle, potem ponowne uruchomienie")
                                 };
                                 if ui
-                                    .add_enabled(ok && !self.busy(), primary(&t("Aktualizuj i uruchom ponownie")))
+                                    .add_enabled(ok && !self.busy(), button_acc(&t("Aktualizuj i uruchom ponownie")))
                                     .on_hover_text(tip)
                                     .clicked()
                                 {
@@ -754,7 +754,7 @@ impl Manager {
                         }
                     });
                     ui.add_space(14.0);
-                    ok = ui.add(primary("OK").min_size(Vec2::new(90.0, 32.0))).clicked();
+                    ok = ui.add(button_acc("OK").min_size(Vec2::new(90.0, 32.0))).clicked();
                 });
                 ok
             });
@@ -784,44 +784,6 @@ fn update_available(c: &Card) -> bool {
     }
 }
 
-fn pill(ui: &mut egui::Ui, text: &str, fg: Color32, bg: Color32) {
-    Frame::new()
-        .fill(bg)
-        .stroke(Stroke::new(1.0, fg.gamma_multiply(0.45)))
-        .corner_radius(CornerRadius::same(99))
-        .inner_margin(Margin::symmetric(9, 2))
-        .show(ui, |ui| {
-            ui.label(RichText::new(text).color(fg).size(11.5));
-        });
-}
-
-fn section_title(ui: &mut egui::Ui, text: &str) {
-    ui.label(
-        RichText::new(text.to_uppercase())
-            .font(semibold(11.0))
-            .color(theme::DIM)
-            .extra_letter_spacing(0.8),
-    );
-}
-
-fn primary(text: &str) -> egui::Button<'static> {
-    egui::Button::new(
-        RichText::new(text.to_string())
-            .font(semibold(13.5))
-            .color(theme::ACC_INK),
-    )
-    .fill(theme::ACC)
-    .stroke(Stroke::NONE)
-    .corner_radius(CornerRadius::same(theme::R_SM))
-    .min_size(Vec2::new(0.0, 32.0))
-}
-
-fn secondary(text: &str) -> egui::Button<'static> {
-    egui::Button::new(RichText::new(text.to_string()).font(semibold(13.5)))
-        .corner_radius(CornerRadius::same(theme::R_SM))
-        .min_size(Vec2::new(0.0, 32.0))
-}
-
 fn mb(b: u64) -> f64 {
     b as f64 / 1_048_576.0
 }
@@ -847,32 +809,22 @@ impl eframe::App for Manager {
             .collect();
 
         egui::Panel::top("bar")
-            .frame(
-                Frame::new()
-                    .fill(theme::BG_DEEP)
-                    .inner_margin(Margin::symmetric(16, 10))
-                    .stroke(Stroke::new(1.0, theme::LINE)),
-            )
+            .frame(theme::topbar())
             .show(root, |ui| {
                 ui.horizontal(|ui| {
-                    ui.add(egui::Image::new(&self.logo).fit_to_exact_size(Vec2::splat(26.0)));
-                    ui.spacing_mut().item_spacing.x = 0.0;
-                    // jak `.brand` w vizrs-ui.css: VizRS pogrubione, nazwa aplikacji 600 przygaszona
-                    ui.label(RichText::new("Viz").font(bold(18.0)).color(theme::TEXT));
-                    ui.label(RichText::new("RS").font(bold(18.0)).color(theme::ACC));
-                    ui.label(RichText::new(" AppManager").font(semibold(18.0)).color(theme::DIM));
-                    ui.spacing_mut().item_spacing.x = 8.0;
+                    theme::brand(ui, &self.logo, "AppManager");
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         self.lang_ui(ui, ctx);
                         if ui
-                            .add(secondary(&t("O programie")))
+                            .add(button(&t("O programie")))
                             .on_hover_text(t("Wersja, katalog ustawień, licencja i wydania (F1)"))
                             .clicked()
                         {
                             self.about = true;
                         }
                         if ui
-                            .add_enabled(!self.checking, secondary(&t("Odśwież")))
+                            .add_enabled(!self.checking, button(&t("Odśwież")))
                             .on_hover_text(t("Sprawdź ponownie wersje (F5); samo co 6 godzin"))
                             .clicked()
                         {
@@ -880,7 +832,7 @@ impl eframe::App for Manager {
                         }
                         if !updates.is_empty()
                             && ui
-                                .add(primary(&tf("Aktualizuj wszystko · {n}", &[("n", &updates.len().to_string())])))
+                                .add(button_acc(&tf("Aktualizuj wszystko · {n}", &[("n", &updates.len().to_string())])))
                                 .on_hover_text(t("Po kolei; działające aplikacje – zaraz po ich zamknięciu"))
                                 .clicked()
                         {
@@ -910,7 +862,7 @@ impl eframe::App for Manager {
                             .platform
                             .map(|p| p.label())
                             .unwrap_or_else(|| t("system nieobsługiwany"));
-                        pill(ui, &label, theme::BLUE_T, theme::INFO_BG);
+                        pill(ui, &label, Tone::Info);
                     });
                 });
             });
@@ -918,41 +870,24 @@ impl eframe::App for Manager {
         self.self_ui(root, ctx);
 
         egui::Panel::bottom("status")
-            .frame(
-                Frame::new()
-                    .fill(theme::BG_DEEP)
-                    .inner_margin(Margin::symmetric(14, 6))
-                    .stroke(Stroke::new(1.0, theme::LINE)),
-            )
+            .frame(theme::statusbar())
             .show(root, |ui| {
                 ui.horizontal(|ui| {
-                    Frame::new()
-                        .fill(theme::PANEL2)
-                        .stroke(Stroke::new(1.0, theme::LINE))
-                        .corner_radius(CornerRadius::same(4))
-                        .inner_margin(Margin::symmetric(5, 1))
-                        .show(ui, |ui| {
-                            ui.label(RichText::new("F5").monospace().size(11.0).color(theme::TEXT2));
-                        });
-                    ui.label(RichText::new(t("Odśwież")).size(12.0).color(theme::DIM));
-                    ui.separator();
-                    ui.label(RichText::new(&self.status).size(12.0).color(theme::TEXT2));
+                    ui.spacing_mut().item_spacing.x = 12.0;
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 5.0;
+                        theme::kbd(ui, "F5");
+                        ui.label(theme::status_text(t("Odśwież")));
+                    });
+                    ui.label(theme::status_text(&self.status).color(theme::TEXT2));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
-                                .size(12.0)
-                                .color(theme::DIM),
-                        );
+                        ui.label(theme::status_text(format!("v{}", env!("CARGO_PKG_VERSION"))));
                         let mins = (CHECK_EVERY.saturating_sub(self.last_check.elapsed()).as_secs() / 60) as u32;
                         if !self.checking {
-                            ui.label(
-                                RichText::new(tf(
-                                    "następne sprawdzenie za {h} h {m} min",
-                                    &[("h", &(mins / 60).to_string()), ("m", &(mins % 60).to_string())],
-                                ))
-                                .size(12.0)
-                                .color(theme::DIM),
-                            );
+                            ui.label(theme::status_text(tf(
+                                "następne sprawdzenie za {h} h {m} min",
+                                &[("h", &(mins / 60).to_string()), ("m", &(mins % 60).to_string())],
+                            )));
                         }
                     });
                 });
@@ -962,14 +897,17 @@ impl eframe::App for Manager {
             .frame(Frame::new().fill(theme::BG).inner_margin(Margin::same(18)))
             .show(root, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    // nagłówek sekcji z kreską do podpisu po prawej
                     ui.horizontal(|ui| {
-                        section_title(ui, &t("Aplikacje pakietu"));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(
                                 RichText::new(t("paczki z wydań GitHub · sprawdzane sumą SHA-256"))
                                     .size(12.0)
                                     .color(theme::DIM),
                             );
+                            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                                sec(ui, &t("Aplikacje pakietu"))
+                            });
                         });
                     });
                     ui.add_space(6.0);
@@ -1035,18 +973,7 @@ impl Manager {
         let (opts, pkg) = self.packages(i);
         let linux = self.platform.is_some_and(|p| p.os == Os::Linux);
         let mut act = None;
-        Frame::new()
-            .fill(theme::PANEL)
-            .stroke(Stroke::new(
-                1.0,
-                if c.job.is_some() {
-                    theme::ACC.gamma_multiply(0.6)
-                } else {
-                    theme::LINE
-                },
-            ))
-            .corner_radius(CornerRadius::same(theme::R))
-            .inner_margin(Margin::same(16))
+        theme::panel(c.job.is_some())
             .show(ui, |ui| {
                 ui.set_width(w - 34.0);
                 ui.horizontal_top(|ui| {
@@ -1077,8 +1004,8 @@ impl Manager {
                             .and_then(|r| r.as_ref().ok())
                             .map(|r| r.version.clone());
                         match (&c.installed, c.detected) {
-                            (_, false) => pill(ui, &t("sprawdzam instalację…"), theme::DIM, theme::PANEL2),
-                            (None, true) => pill(ui, &t("brak instalacji"), theme::DIM, theme::PANEL2),
+                            (_, false) => pill(ui, &t("sprawdzam instalację…"), Tone::Neutral),
+                            (None, true) => pill(ui, &t("brak instalacji"), Tone::Neutral),
                             (Some(inst), true) => {
                                 let have = inst
                                     .version
@@ -1089,17 +1016,16 @@ impl Manager {
                                     pill(
                                         ui,
                                         &tf(
-                                            "aktualizacja · {have} → {new}",
+                                            "aktualizacja · {have} » {new}",
                                             &[
                                                 ("have", &have),
                                                 ("new", latest_v.as_ref().map(|v| v.as_str()).unwrap_or("")),
                                             ],
                                         ),
-                                        theme::ACC_HI,
-                                        theme::WARN_BG,
+                                        Tone::Warn,
                                     );
                                 } else {
-                                    pill(ui, &tf("zainstalowana · {have}", &[("have", &have)]), theme::GREEN_T, theme::OK_BG);
+                                    pill(ui, &tf("zainstalowana · {have}", &[("have", &have)]), Tone::Ok);
                                 }
                             }
                         }
@@ -1262,7 +1188,7 @@ impl Manager {
                         ui.label(RichText::new(label).size(12.0).color(theme::TEXT2));
                         if *waiting {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add(secondary(&t("Anuluj"))).clicked() {
+                                if ui.add(button(&t("Anuluj"))).clicked() {
                                     act = Some(Action::Cancel);
                                 }
                             });
@@ -1270,8 +1196,8 @@ impl Manager {
                     });
                 } else if c.queued {
                     ui.horizontal(|ui| {
-                        pill(ui, &t("w kolejce – po bieżącej instalacji"), theme::BLUE_T, theme::INFO_BG);
-                        if ui.add(secondary(&t("Usuń z kolejki"))).clicked() {
+                        pill(ui, &t("w kolejce – po bieżącej instalacji"), Tone::Info);
+                        if ui.add(button(&t("Usuń z kolejki"))).clicked() {
                             act = Some(Action::Unqueue);
                         }
                     });
@@ -1305,32 +1231,20 @@ impl Manager {
                                 t("Pobranie paczki dla tego systemu, sprawdzenie sumą SHA-256 i instalacja")
                             };
                             if ui
-                                .add_enabled(installable && c.detected, primary(&l))
+                                .add_enabled(installable && c.detected, button_acc(&l))
                                 .on_hover_text(tip)
                                 .clicked()
                             {
                                 act = Some(Action::Install);
                             }
                         }
-                        if c.installed.is_some() && ui.add(secondary(&t("Otwórz"))).clicked() {
+                        if c.installed.is_some() && ui.add(button(&t("Otwórz"))).clicked() {
                             act = Some(Action::Open);
                         }
                     });
                 }
                 if let Some((ok, text)) = &c.note {
-                    let (fg, bg) = if *ok {
-                        (theme::GREEN_T, theme::OK_BG)
-                    } else {
-                        (theme::RED_T, theme::BAD_BG)
-                    };
-                    Frame::new()
-                        .fill(bg)
-                        .corner_radius(CornerRadius::same(theme::R_SM))
-                        .inner_margin(Margin::symmetric(10, 6))
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.label(RichText::new(text).size(12.0).color(fg));
-                        });
+                    theme::note(ui, text, if *ok { Tone::Ok } else { Tone::Bad });
                 }
             });
         act

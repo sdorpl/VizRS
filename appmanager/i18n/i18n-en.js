@@ -15,7 +15,7 @@ VizRSI18n.add('en', {
   "{want} zainstaluje drugą kopię obok {have} – starą usuń": "{want} will install a second copy next to {have} – remove the old one",
   "© VizRS · licencja MIT, składniki zewnętrzne: THIRD-PARTY.md": "© VizRS · MIT license, third-party components: THIRD-PARTY.md",
   "Aktualizacja": "Update",
-  "aktualizacja · {have} → {new}": "update · {have} → {new}",
+  "aktualizacja · {have} » {new}": "update · {have} » {new}",
   "aktualizacja anulowana": "update cancelled",
   "Aktualizuj do {v}": "Update to {v}",
   "Aktualizuj i uruchom ponownie": "Update and restart",
