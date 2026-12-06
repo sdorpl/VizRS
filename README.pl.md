@@ -1,4 +1,4 @@
-<!-- translation-source: README.md dc32ef0a07f4 -->
+<!-- translation-source: README.md b24da3e9be25 -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -94,6 +94,7 @@ co jest na antenie, i rysuje to na przezroczystym wyjściu, które pobierają OB
 - **`vizrs-shell`** *(okno natywne)* – natywne okno (Tauri 2) dla Trio i wyjścia: menu, wiele monitorów, ikona w zasobniku, skróty globalne, logowanie tokenem albo kontem panelu; `vizrs trio|output|artist` otwiera też okno Chromium/Edge bez pasków.
 - **`vizrs-render`** *(tylko CLI)* – renderer natywny na CPU (tiny-skia, rustybuzz) bez przeglądarki: strumień klatek dla playoutu kanału (`stream`), miniatury (`thumb`), obrysy grafiki (`bounds`); obsługuje ruch presetów 2D i obrazy WebP.
 - **`/artist`** – dawny webowy edytor scen, zamrożony (nowe funkcje projektowe są tylko w VizRS CG Artist).
+- **`/ui-kit`** – galeria wspólnych komponentów UI pakietu (`vizrs-ui.css`, jedno źródło wyglądu wszystkich aplikacji pakietu).
 - Dystrybucja: binarki, `.deb` / `.rpm` / AppImage, instalator Windows, obraz Docker `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
 
 **Grafika: sceny i strony**

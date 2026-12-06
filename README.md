@@ -90,6 +90,7 @@ Real-time TV graphics server (equivalent to the "engine + Trio" pair): stores gr
 - **`vizrs-shell`** *(native window)* – native window (Tauri 2) for Trio and output: menu, multi-monitor, tray icon, global shortcuts, login with token or panel account; `vizrs trio|output|artist` also opens a chromeless Chromium/Edge window.
 - **`vizrs-render`** *(CLI only)* – native CPU renderer (tiny-skia, rustybuzz) without a browser: frame stream for channel playout (`stream`), thumbnails (`thumb`), graphics bounding boxes (`bounds`); supports 2D motion presets and WebP images.
 - **`/artist`** – former web scene editor, frozen (new design features are only in VizRS CG Artist).
+- **`/ui-kit`** – gallery of the suite's shared UI components (`vizrs-ui.css`, the single source of the look of every app in the suite).
 - Distribution: binaries, `.deb` / `.rpm` / AppImage, Windows installer, Docker image `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
 
 **Graphics: scenes and pages**
