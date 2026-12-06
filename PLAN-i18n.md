@@ -2,8 +2,7 @@
 
 Stan: **wydane (2026-11-29)** – strony i okna Tauri wszystkich trzech aplikacji obsługują dowolną liczbę języków z
 wykrywaniem i wyborem ręcznym: VizRS CG System 26.11.19 (I1–I3), VizRS CG Artist 26.11.16 (I4), VizRS CG Playout
-26.11.44 (I5), bramka w CI (I7). Języki: polski (źródłowy) i angielski. VizRS AppManager (I6) – zrobione 2026-12-01,
-czeka na wydanie; zostały drobne `translate="no"` (I4b, I5b) – tabela §4. Znaczniki v26.11.18, v26.11.15, v26.11.42 i v26.11.43 zostały bez wydania (testy
+26.11.44 (I5), bramka w CI (I7). Języki: polski (źródłowy) i angielski. VizRS AppManager 26.12.1 (I6); zostały drobne `translate="no"` (I4b, I5b) – tabela §4. Znaczniki v26.11.18, v26.11.15, v26.11.42 i v26.11.43 zostały bez wydania (testy
 po polsku na CI po angielsku; język okna panelu przez pośrednika – poprawione w kolejnych wersjach).
 
 Interfejs wszystkich aplikacji pakietu (Trio, VizRS CG Artist, panel VizRS CG Playout, okna natywne, VizRS AppManager)
@@ -76,7 +75,7 @@ dziennik emisji – as-run log · źródło – source · profil – profile · 
 | I4b | Artist – okno: `lang.rs`, menu Widok → Język, okno połączenia, pytania strony i okna dialogowe | VizRS CG Artist | zrobione – 26.11.16; `translate="no"` przy nazwach scen w drzewie – do zrobienia |
 | I5a | CG Playout – panel: rdzeń przez `panel/scripts/sync-ui.sh`, słownik `panel/server/web/i18n-en.js`, lista języków w pasku, `translate="no"` w komórkach tabel z surowymi polami legacy | VizRS CG Playout | zrobione – 26.11.44 |
 | I5b | CG Playout – okno panelu: `lang.rs`, menu Widok → Język, okno połączenia, okna błędów | VizRS CG Playout | zrobione – 26.11.44; `translate="no"` w listach z nazwami z ErsatzTV poza `table()` – do zrobienia |
-| I6 | AppManager (egui): teksty przez słownik, wybór języka, przekazanie języka oknom (`VIZRS_LANG` albo plik `lang`) | centrum (`appmanager/`) | zrobione (2026-12-01), czeka na wydanie AppManagera: kopia `lang.rs` i `i18n-extract.mjs` przez `appmanager/tools/sync-cg.sh` (wersja źródła w `appmanager/CG_SYSTEM`), słownik `appmanager/i18n/i18n-en.js`, lista „🌐 Auto · …” w pasku zapisuje wspólny plik `lang` (okna uruchomione później mówią tym samym językiem; `VIZRS_LANG` nie jest ustawiane, żeby nie przesłaniać wyboru w menu okna), opisy aplikacji i odnośnik do dokumentacji w języku interfejsu, bramka `appmanager/tools/i18n-check.sh` w CI |
+| I6 | AppManager (egui): teksty przez słownik, wybór języka, przekazanie języka oknom (`VIZRS_LANG` albo plik `lang`) | centrum (`appmanager/`) | zrobione – AppManager 26.12.1: kopia `lang.rs` i `i18n-extract.mjs` przez `appmanager/tools/sync-cg.sh` (wersja źródła w `appmanager/CG_SYSTEM`), słownik `appmanager/i18n/i18n-en.js`, lista „🌐 Auto · …” w pasku zapisuje wspólny plik `lang` (okna uruchomione później mówią tym samym językiem; `VIZRS_LANG` nie jest ustawiane, żeby nie przesłaniać wyboru w menu okna), opisy aplikacji i odnośnik do dokumentacji w języku interfejsu, bramka `appmanager/tools/i18n-check.sh` w CI |
 | I7 | Bramka `i18n-check.sh` w CI każdej aplikacji (CG System `ci.yml`, Artist `ci.yml`, CG Playout `panel-ci.yml`) | wszystkie | zrobione – CG System 26.11.19, Artist 26.11.16, CG Playout 26.11.44 |
 | I8 | Centrum przy wydaniu: README §2 (języki), `STYKI.md` §9 (`?lang=`, `VIZRS_LANG`, plik `lang`), `ZGODNOSC.md` | centrum | zrobione (2026-11-29) |
 

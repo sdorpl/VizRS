@@ -1,7 +1,8 @@
 # PLAN – VizRS AppManager (centralny launcher aplikacji natywnych)
 
-Stan: **wydanie 26.11.4 (2026-11-29)** – zakres instalacji (dla wszystkich / tylko dla mnie), rozpoznawanie AppImage
-pobranych ręcznie, sumy z nazwami ze spacjami (§3); 26.11.3 – E2 (aktualizacje); 26.11.1 – E1 (katalog, instalacja
+Stan: **wydanie 26.12.9 (2026-12-04)** – E1, E2, E5 zrobione, E3 częściowo (samoaktualizacja od 26.12.3, zasobnik
+otwarty), E4 – do zrobienia (§4); zmiany wydań od 26.11.5 – wiersz AppManagera w `ZGODNOSC.md`. 26.11.4 – zakres
+instalacji (dla wszystkich / tylko dla mnie), rozpoznawanie AppImage pobranych ręcznie, sumy z nazwami ze spacjami (§3); 26.11.3 – E2 (aktualizacje); 26.11.1 – E1 (katalog, instalacja
 systemowa, uruchamianie) i E5 (wydanie); ograniczenia
 paczek usunięte w VizRS CG System 26.11.17 i VizRS CG Playout 26.11.41 (§5); instalacja w systemie – do próby ręcznej.
 
@@ -148,7 +149,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 |---|---|---|---|
 | **E1** | Katalog, instalacja systemowa, uruchamianie; wygląd pakietu; CI (Linux, Windows, macOS) | A1–A5 | **zrobione – 26.11.1 (2026-11-29)**: lokalnie fmt, clippy, 11 testów, test sieciowy (pobranie i SHA-256 z wydania Trio), zrzuty okna pod xvfb. **Do próby ręcznej:** instalacja w systemie na każdym systemie (okno hasła / UAC), uruchamianie z instalacji |
 | **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | **zrobione – 26.11.3**: sprawdzanie przy starcie i co 6 h (stopka: „następne sprawdzenie za …”), „Aktualizuj wszystko (n)” – kolejka, po jednej instalacji naraz („Usuń z kolejki”); działająca aplikacja – aktualizacja zaraz po jej zamknięciu (sprawdzanie co 3 s, „Anuluj”); powiadomienie raz na wersję (Linux `notify-send`, macOS Centrum powiadomień, Windows – okno prosi o uwagę w pasku zadań), wersje w `appmanager.json` |
-| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | **samoaktualizacja – zrobiona (po 26.12.2)**: wszystkie sposoby instalacji (§3), test sieciowy pełnej ścieżki `.tar.gz`; **do próby ręcznej:** Windows (instalator, `.zip`), macOS, `.deb` / `.rpm`. Zasobnik – otwarty |
+| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | **samoaktualizacja – zrobiona (26.12.3)**: wszystkie sposoby instalacji (§3), test sieciowy pełnej ścieżki `.tar.gz`; **do próby ręcznej:** Windows (instalator, `.zip`), macOS, `.deb` / `.rpm`. Zasobnik – otwarty |
 | **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | – |
 | **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, AppImage od 26.11.2, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory, AppImage – `--version` z paczki), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
 
