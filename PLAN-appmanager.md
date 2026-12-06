@@ -162,6 +162,7 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 | Trio na Fedorze / openSUSE tylko AppImage | `.rpm` (`deploy/rpm/build.sh`), wydanie instaluje go w kontenerze Fedory | VizRS CG System 26.11.17 |
 | Ta sama ikona trzech aplikacji | własna ikona każdej aplikacji z napisem VizRS (od 26.12.7; wcześniej litera T / A / P na wspólnej ikonie) | AppManager 26.12.7 |
 | Czcionka okna niezależna od stron | Inter z tych samych plików co strony pakietu (podzbiory latin / latin-ext 400, 600, 700 z CG System, `tools/sync-cg.sh`), logo i nagłówki 700 jak `.brand` (PLAN-ui U1) | AppManager 26.12.9 (znacznik 26.12.8 bez wydania – sprawdzanie sum czcionki w Git Bash na Windows) |
+| Kontrolki okna jak strony pakietu | przyciski, pigułki stanu z kropką, nagłówek sekcji, karta, uwaga, pasek górny z logo i pasek stanu z funkcji `src/theme.rs` odwzorowujących komponenty `vizrs-ui.css` (PLAN-ui U6); strzałki i 🌐 z czcionek zapasowych egui | AppManager 26.12.10 |
 | Instalatory Windows wymagające administratora | uruchamiane przez `Start-Process -Verb RunAs` (okno UAC), anulowanie = komunikat | AppManager |
 
 AppManager wybiera pierwszą paczkę z listy, która **jest** w wydaniu – ze starszym wydaniem (bez `.deb` / `.rpm`) bierze
