@@ -1,4 +1,4 @@
-<!-- translation-source: README.md b24da3e9be25 -->
+<!-- translation-source: README.md d8b317c192d9 -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -144,6 +144,7 @@ Domyślnie działa w pełni lokalnie, bez serwera; może też pracować wprost n
 - **Prowadnice i tła podglądu**: siatki, bezpieczne strefy (EBU R 95, 4:3, 14:9), podkłady (kolor, chroma key, szachownica).
 - **Oś czasu**: presety ruchu (wejście, pętla, wyjście, animacje tekstu) i klucze właściwości w jednym widoku; rozbijanie presetu na klucze i preset z zaznaczonych kluczy; maski z innego węzła. Edycja kluczy jak w After Effects / Blenderze (od 26.12.6): zaznaczanie wszystkich, ramką i wierszem, przesuwanie o klatkę, przyciąganie, rozciąganie i odwracanie w czasie, przesunięcie wartości, auto-klucz.
 - **Sceny odniesienia i dock**: inne sceny projektu w tle (według warstw), pomiar odstępów (Alt), ostrzeżenia o kolizjach; reguły dock z podglądem ruchu i ustawianiem przesunięcia przeciąganiem.
+- **„Pójdzie natywnie?”**: pigułka na pasku stanu, znaczek na liście scen i okienko z powodami mówią, czy kanał VizRS CG Playout narysuje scenę rendererem natywnym, czy przez Chromium, i dlaczego (to samo sprawdzenie co `vizrs-render check`, z `vizrs-model`; klik zaznacza element).
 - **Magazyn lokalny** w formacie serwera (`show.json`, `assets/`, presety) ze sprawdzaniem modelem `vizrs-model`; blokada katalogu przed równoczesnym serwerem, kopie przy każdym zapisie, kopie robocze do odzyskania po awarii.
 - **Wysyłka na serwer** (deploy): stan każdej sceny (nowa, zmieniona, obca, konflikt nazwy, na antenie) i wysłanie wybranych scen z zasobami, z kontrolą rewizji; token albo sesja konta zostaje w programie, nie trafia do strony.
 - **`.cgpack`**: eksport i import paczek z planem rozwiązania konfliktów; deduplikacja grafik i fontów.
