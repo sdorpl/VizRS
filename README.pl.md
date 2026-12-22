@@ -1,4 +1,4 @@
-<!-- translation-source: README.md d8b317c192d9 -->
+<!-- translation-source: README.md ef15456c1d21 -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -15,15 +15,16 @@ Dawne osobne repozytorium [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-L
 
 | Dokument | Co zawiera |
 |---|---|
-| [README.pl.md](README.pl.md) (ten plik) | mapa aplikacji (§1), **co robi każda aplikacja** (§2) i aplikacje natywne na Linux, Windows, macOS (§2.4), kto z kim rozmawia (§3), styki w skrócie (§4), wspólny kod (§5), stos technologiczny (§6), stos produkcyjny i porty (§7), słownik (§8), stan połączenia (§9) |
+| [README.pl.md](README.pl.md) (ten plik) | mapa aplikacji (§1), **co robi każda aplikacja** (§2) i aplikacje natywne na Linux, Windows, macOS (§2.4), kto z kim rozmawia (§3), styki w skrócie (§4), wspólny kod (§5), stos technologiczny (§6), stos produkcyjny i porty (§7), słownik (§8), stan prac i plany (§9) |
 | [README.md](README.md) | angielski oryginał tego pliku (GitHub pokazuje go domyślnie); instrukcje użytkownika aplikacji też są dwujęzyczne: angielskie `README.md` i `docs/GUIDE*.md`, polskie przekłady `README.pl.md` i `docs/INSTRUKCJA*.md` (zasada Z11 w [ZASADY.md](ZASADY.md)) |
 | [STYKI.md](STYKI.md) | wszystkie styki pakietu: protokół VizRS, formaty scen, Live API, most VizRS Bridge, API panelu, ErsatzTV, kod wspólny, logowanie w pakiecie; reguły zmian styku |
 | [ZGODNOSC.md](ZGODNOSC.md) | bieżące wydania aplikacji (obrazy, paczki) i minimalne wersje sąsiadów |
 | [ZASADY.md](ZASADY.md) | zasady całego pakietu: gdzie są i jak się zmieniają, bloki wspólne w skrócie, zasady wynikające z aplikacji (Z1–Z14), niezgodności do usunięcia (N1–N8) |
+| [PLAN-domkniecie.md](PLAN-domkniecie.md) | **domknięcie zaczętych punktów całego pakietu**: kolejność wydań, pomiarów i pozostałych punktów planów (D1–D16), decyzje czekające na użytkownika |
 | [PLAN-i18n.md](PLAN-i18n.md) | **wielojęzyczny interfejs** wszystkich aplikacji (strony i okna): polski jako język źródłowy, słowniki `i18n-<język>.js` (na razie angielski), wykrywanie języka i wybór ręczny, wspólne `i18n.js` i `lang.rs` z CG System, punkty I1–I8 |
 | [PLAN-appmanager.md](PLAN-appmanager.md) | **VizRS AppManager** (`appmanager/`, egui) – instalacja, aktualizacja i uruchamianie okien pakietu z wydań GitHuba; analiza „cały pakiet na egui” i decyzja (tylko AppManager), etapy E1–E5 |
-| [PLAN-ui.md](PLAN-ui.md) | **spójny interfejs całego pakietu** (zasada Z14): komponenty wspólnego `vizrs-ui.css`, czcionka Inter w pakiecie, nagłówek w jednym wierszu z ikoną aplikacji i jedną pigułką stanu, wspólne okna dialogowe, AppManager w egui; punkty U0–U8 |
-| [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – propozycja z decyzjami D1–D5, najpierw Tauri 2.13 (K0) |
+| [PLAN-ui.md](PLAN-ui.md) | **spójny interfejs całego pakietu** (zasada Z14): komponenty wspólnego `vizrs-ui.css`, czcionka Inter w pakiecie, nagłówek w jednym wierszu z ikoną aplikacji i jedną pigułką stanu, wspólne okna dialogowe, AppManager w egui; punkty U0–U8 – zakończony 2026-12-06, zapis historyczny |
+| [PLAN-gtk4.md](PLAN-gtk4.md) | okna pakietu (vizrs-shell, Artist, okno panelu) na GTK 4 i WebKitGTK 6.0 na Linuksie – Tauri 2.13 (K0) zrobione, reszta czeka na wydanie Tauri z GTK 4 |
 | [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md) | decyzje D1–D10 i połączenie VizRS Live z CG Playout (zakończone 2026-11-16) – zapis historyczny |
 | [PLAN-REFAKTORYZACJI.md](PLAN-REFAKTORYZACJI.md) | refaktoryzacja pakietu (zakończona, wydana 2026-11-19) – zapis historyczny |
 | [zrzuty/](zrzuty/) | zrzuty ekranów Trio i panelu z wdrożeń |
@@ -39,7 +40,7 @@ Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada p
 | API (dostawca) | [API](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) (HTTP, TCP, OSC, webhook), [COMPANION](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/COMPANION.md) | – (klient CG System) | [API](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md) (Live API, API panelu, most) |
 | Instrukcja użytkownika | [INSTRUKCJA-poczatkujacy](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/INSTRUKCJA-poczatkujacy.md) ([EN](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/GUIDE-beginner.md)) | w [DOKUMENTACJI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) | [INSTRUKCJA](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/INSTRUKCJA.md) ([EN](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/GUIDE.md)) (operator, planista) |
 | Wdrożenie i awarie | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/RUNBOOK.md) | – | [RUNBOOK](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/RUNBOOK.md) |
-| Zmiany | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) | [wydania](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
+| Zmiany | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CHANGELOG.md) | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
 | Stan prac i znane braki | [STATUS](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/LUKI.md) | [STATUS](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md), [LUKI](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/LUKI.md) |
 | Plany | [docs/plany](https://github.com/sdorpl/VizRS-CG-System/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Artist/tree/main/docs/plany) | [docs/plany](https://github.com/sdorpl/VizRS-CG-Playout/tree/main/docs/plany) |
 | Wydania (pliki do pobrania) | [releases](https://github.com/sdorpl/VizRS-CG-System/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Artist/releases) | [releases](https://github.com/sdorpl/VizRS-CG-Playout/releases) |
@@ -51,7 +52,7 @@ Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada p
 - **Tu** jest wszystko, co dotyczy więcej niż jednej aplikacji: opis pakietu i każdej aplikacji (README §2), styki (STYKI.md), zgodność wydań (ZGODNOSC.md), stos i porty. Szczegóły jednej aplikacji – tylko w jej repozytorium, tu najwyżej odnośnik.
 - **Po każdym wydaniu aplikacji:** wiersz w ZGODNOSC.md (wersja, data, pliki, nowe minimalne wersje sąsiadów); gdy zmienia się funkcja albo styk – README §1–§2 (z przekładem `README.pl.md`) i STYKI.md.
 - **Nowy dokument w aplikacji** – wiersz w spisie powyżej.
-- **Stan prac (§9 „Stan prac i otwarte plany”)** – poprawiany razem ze `docs/STATUS.md` aplikacji: po wydaniu i po każdej zmianie otwartych planów. Wersje w §9 = wersje w ZGODNOSC.md; data „Stan na” w ZGODNOSC.md = data ostatniego wydania w tabeli.
+- **Stan prac** – tylko w `docs/STATUS.md` każdej aplikacji; tu §9 do niego odsyła. Wersje – tylko w ZGODNOSC.md, wpisywane dopiero, gdy wydanie jest na GitHubie (`tools/check-release.sh`); data „Stan na” = data ostatniego wydania w tabeli.
 - **Plany pakietu** (`PLAN-*.md` w tym repo) mają stan w nagłówku; po zakończeniu – „zakończony” z datą i wersjami wydań, w spisie „zapis historyczny”.
 - Zasady dokumentacji stanu w aplikacjach (jedno źródło stanu planu, STATUS przy wydaniu, plan w innym repo, porządki po scaleniu, numery propozycji) są w bloku B zasad pakietu (`CLAUDE.md`, źródło: VizRS CG System); `tools/check-docs.sh` pilnuje w CI `CHANGELOG.md` i daty `docs/STATUS.md` każdej aplikacji.
 
@@ -65,11 +66,13 @@ Opis działania, opcje, API i instrukcje są w repozytoriach aplikacji (zasada p
 
 ## 1. Trzy aplikacje w jednym zdaniu
 
-| Aplikacja | Katalog / repo | Wersja | Co robi | Kto używa |
-|---|---|---|---|---|
-| **VizRS CG System** | `VizRS CG System` · `sdorpl/VizRS-CG-System` | 26.11.13 | **Silnik grafiki i playout stron**: przechowuje show (sceny, strony, zasoby), prowadzi stan anteny (TAKE / CONTINUE / OUT / UPDATE) dla anteny głównej i do 64 anten kanałów, daje stanowisko operatora **Trio** i przezroczyste wyjście `/output` 1920×1080 | operator grafiki (Trio), OBS/vMix, Companion, pozostałe aplikacje pakietu |
-| **VizRS CG Artist** | `VizRS CG Artist` · `sdorpl/VizRS-CG-Artist` | 26.11.12 | **Edytor scen i animacji** (program desktopowy, Tauri 2): projektowanie szablonów, oś czasu, presety ruchu, reguły dock; działa lokalnie bez serwera, sceny wysyła na serwer `vizrs` albo w paczce `.cgpack` | grafik, przygotowujący oprawę |
-| **VizRS CG Playout** | `VizRS CG Playout` · `sdorpl/VizRS-CG-Playout` | 26.11.31 | **Automatyka emisji kanałów i panel MCR** nad ErsatzTV: wtapia grafikę VizRS w obraz kanałów według ramówki, przejmuje kanał sygnałem studia (RTMP / SRT / RTSP / HLS / YouTube), daje polski panel kanału (ramówka, media, EPG, podgląd, mozaika, as-run, konta) i natywne okno operatora (AppImage) | operator emisji, planista, administrator stacji; widzowie dostają strumienie |
+Bieżące wersje – [ZGODNOSC.md](ZGODNOSC.md).
+
+| Aplikacja | Katalog / repo | Co robi | Kto używa |
+|---|---|---|---|
+| **VizRS CG System** | `VizRS CG System` · `sdorpl/VizRS-CG-System` | **Silnik grafiki i playout stron**: przechowuje show (sceny, strony, zasoby), prowadzi stan anteny (TAKE / CONTINUE / OUT / UPDATE) dla anteny głównej i do 64 anten kanałów, daje stanowisko operatora **Trio** i przezroczyste wyjście `/output` 1920×1080 | operator grafiki (Trio), OBS/vMix, Companion, pozostałe aplikacje pakietu |
+| **VizRS CG Artist** | `VizRS CG Artist` · `sdorpl/VizRS-CG-Artist` | **Edytor scen i animacji** (program desktopowy, Tauri 2): projektowanie szablonów, oś czasu, presety ruchu, reguły dock; działa lokalnie bez serwera, sceny wysyła na serwer `vizrs` albo w paczce `.cgpack` | grafik, przygotowujący oprawę |
+| **VizRS CG Playout** | `VizRS CG Playout` · `sdorpl/VizRS-CG-Playout` | **Automatyka emisji kanałów i panel MCR** nad ErsatzTV: wtapia grafikę VizRS w obraz kanałów według ramówki, przejmuje kanał sygnałem studia (RTMP / SRT / RTSP / HLS / YouTube), daje polski panel kanału (ramówka, media, EPG, podgląd, mozaika, as-run, konta) i natywne okno operatora (Linux, Windows, macOS) | operator emisji, planista, administrator stacji; widzowie dostają strumienie |
 
 Zewnętrzny, **niezmieniany** składnik stosu: **ErsatzTV legacy** (.NET; baza, skaner, planowanie, transkodowanie HLS/TS) z nowym silnikiem nadawania **ErsatzTV Next**.
 Dawne osobne repozytorium VizRS Live (`sdorpl/VizRS-Live-Playout`) tworzy obecnie podkatalog `panel/` w CG Playout i jest zarchiwizowane.
@@ -315,12 +318,12 @@ Zasady (identyczne we wszystkich repo, [DOKUMENTACJA](https://github.com/sdorpl/
 |---|---|---|---|
 | Rdzeń | Rust 2021, **0 zależności** (własny HTTP/1.1, SSE, JSON, OSC) | Rust + Tauri 2, `ureq`/rustls | Sidecar: Rust 2024 (1.87+), tylko `png`, `regex`; własny HTTP, JSON, DevTools.<br>Panel: Rust, **0 zależności** (serwer `vizrs-live`) |
 | UI | czysty JS (ES modules), bez bundlera | ten sam JS + `native.js` | Sidecar: brak UI (API).<br>Panel: czysty JS SPA, MSE + własny demux TS→fMP4 |
-| Okno | `vizrs-shell` (Tauri 2), `vizrs trio` (Edge/Chromium bez pasków) | Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) | Panel: `panel/desktop/` Tauri 2 (AppImage) |
+| Okno | `vizrs-shell` (Tauri 2), `vizrs trio` (Edge/Chromium bez pasków) | Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) | Panel: `panel/desktop/` Tauri 2 (WebKitGTK 4.1 / WebView2 / WKWebView) |
 | Render | przeglądarka; `vizrs-render` (tiny-skia, rustybuzz) | WebView (ten sam renderer.js) | Chromium headless shell albo `vizrs-render` |
 | Inne | – | – | ffmpeg (nakładka `vizrs-ffmpeg`), musl; **C# / .NET 10** VizRS Bridge (startup hook w ErsatzTV) |
 | Dystrybucja | binarki, `.deb/.rpm/AppImage`, Inno Setup, obraz `scratch` ~3 MB (amd64/arm64) | `.deb/.rpm/AppImage/.msi/.exe/.dmg` (bez Dockera) | Obrazy Docker: `ghcr.io/sdorpl/vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy` (wszystkie `:latest`), archiwa/binarki, AppImage panelu |
 
-Wspólne cechy: Rust bez frameworków, UI bez bibliotek JS, wszystko po polsku, wersje kalendarzowe `RR.MM.N` (od 26.11.1, 2026-11-12; wcześniej semver), wydanie = tag `v*` → GitHub Actions (`release.yml` wywołuje CI tego commita i publikuje obrazy oraz wydanie dopiero po zielonym; znacznik i obraz zawsze `v<wersja>`, `:latest` tylko przy publikacji wersji bez łącznika).
+Wspólne cechy: Rust bez frameworków, UI bez bibliotek JS, polski jako język źródłowy i wielojęzyczne UI (polski, angielski), wersje kalendarzowe `RR.MM.N` (od 26.11.1, 2026-11-12; wcześniej semver), wydanie = tag `v*` → GitHub Actions (`release.yml` wywołuje CI tego commita i publikuje obrazy oraz wydanie dopiero po zielonym; znacznik i obraz zawsze `v<wersja>`, `:latest` tylko przy publikacji wersji bez łącznika).
 
 ## 7. Stos produkcyjny (Docker)
 
@@ -353,27 +356,9 @@ Porty: **8088** CG System (w stosie wystawiony jako 8788) · **6100** TCP VizRS 
 - **VizRS Bridge** – wtyczka C# ładowana do niezmienionego ErsatzTV legacy, wykonuje komendy MediatR z białej listy.
 - **ErsatzTV legacy / Next** – backend kanałów; Next = nowy silnik nadawania używany przez legacy.
 
-## 9. Stan połączenia
+## 9. Stan prac i plany
 
-Pakiet po połączeniu składa się z 3 aplikacji:
-
-| Aplikacja | Składniki | Styki z resztą pakietu |
-|---|---|---|
-| **VizRS CG System** | `vizrs` (Trio, `/output`, TCP 6100, HTTP/SSE), `vizrs-shell`, `vizrs-render` | dostawca: protokół VizRS, `/output`, `vizrs-render`, format show/`.cgpack`, wspólny kod UI i okna |
-| **VizRS CG Artist** | `vizrs-cg-artist` (Tauri 2) | klient CG System (deploy scen, `.cgpack`) |
-| **VizRS CG Playout** | sidecar `vizrs-cg` (+ `vizrs-ffmpeg`, `vizrs-etv-client`, ingest), **panel** `panel/` (`vizrs-live` + UI SPA + desktop Tauri), **VizRS Bridge** (C# w ErsatzTV), stos compose | klient CG System (TCP 6100, `/api/show`, `/output`, `vizrs-render`); osadzenie ramki `/output` i odnośniki do Trio w panelu |
-
-Dawne osobne repozytorium VizRS Live zostało wchłonięte do CG Playout. Live API (sidecar ↔ panel), nakładka compose i wspólne wydania stały się wewnętrznymi sprawami jednego produktu z jedną wersją. Zasady agentów (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, `docs/AGENCI.md`) są synchronizowane z wzorca w CG System.
-
-### Status realizacji (szczegóły: [PLAN-PORZADKOWANIA.md §7](PLAN-PORZADKOWANIA.md#7-stan-realizacji-2026-11-16))
-
-Połączenie zakończone 2026-11-16:
-- **P1–P2**: panel w `panel/` repozytorium CG Playout (z historią), jeden stos compose z profilami `grafika`/`ingest`, jedna nakładka `docker-compose.live.yml`, jedno `release.yml` z jedną wersją produktu.
-- **Dokumentacja produktu**: [`docs/DOKUMENTACJA.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/DOKUMENTACJA.md) (sidecar §1–§8, panel §9–§15), [`docs/API.md`](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md), RUNBOOK, INSTRUKCJA.
-- **P3**: stosy s1 i s2 przełączone (Portainer: `COMPOSE_PROFILES=grafika,ingest`, „Re-pull image”), pierwsze wspólne wydanie **26.11.11** na obu serwerach.
-- **P4**: repo `sdorpl/VizRS-Live-Playout` zarchiwizowane, katalog lokalny `VizRS CG Playout` (dawniej `VirtRS CG Playout`), kopie wspólnego kodu i zasad bez odwołań do VizRS Live.
-
-### Stan prac i otwarte plany
+VizRS Live połączono z VizRS CG Playout 2026-11-16 (pierwsze wspólne wydanie 26.11.11); zapis – [PLAN-PORZADKOWANIA.md](PLAN-PORZADKOWANIA.md).
 
 Stan każdej aplikacji – **tylko w jej repozytorium** (jedno źródło stanu; centrum go nie powtarza i nie aktualizuje przy zmianie punktu planu):
 
@@ -383,7 +368,9 @@ Stan każdej aplikacji – **tylko w jej repozytorium** (jedno źródło stanu; 
 | VizRS CG Artist | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/STATUS.md) | [docs/README.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/README.md) |
 | VizRS CG Playout | [docs/STATUS.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/STATUS.md) | [docs/plany/](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/plany/README.md) (panel: PLAN-mcr) |
 
-Wydane wersje i minimalne wersje sąsiadów – [ZGODNOSC.md](ZGODNOSC.md). Plany wielu aplikacji naraz: renderer natywny (PLAN-native w CG System, wykonanie w CG System i CG Playout), oddzielenie Artist (PLAN-artist-osobny w CG System); plan porządkowania (P0–P4) i plan refaktoryzacji – zakończone.
+Wydane wersje i minimalne wersje sąsiadów – [ZGODNOSC.md](ZGODNOSC.md). Co zostało do domknięcia w całym pakiecie, w kolejności – [PLAN-domkniecie.md](PLAN-domkniecie.md).
+
+Otwarte plany pakietu: VizRS AppManager ([PLAN-appmanager.md](PLAN-appmanager.md): E3 zasobnik, E4), jeden punkt i18n ([PLAN-i18n.md](PLAN-i18n.md): I5b), GTK 4 ([PLAN-gtk4.md](PLAN-gtk4.md), czeka na Tauri) i renderer natywny (PLAN-native w CG System, prace w CG System i CG Playout). Zakończone: spójny UI, porządkowanie i połączenie, refaktoryzacja, oddzielenie Artist (poza odłożonym A5).
 
 ## Licencja
 

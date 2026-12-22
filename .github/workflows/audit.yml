@@ -1,0 +1,41 @@
+# Audyt zależności Rusta (RustSec, cargo audit): czerwony przy znanej podatności w Cargo.lock;
+# ostrzeżenia „unmaintained” i „unsound” tylko wypisuje. Osobno od CI i wydania, żeby nowe ostrzeżenie
+# nie blokowało pilnego wydania – co tydzień i przy każdej zmianie zależności.
+name: Audyt zależności
+
+on:
+  push:
+    branches: [main]
+    paths: ['appmanager/Cargo.lock', 'appmanager/Cargo.toml', '.github/workflows/audit.yml']
+  pull_request:
+    paths: ['appmanager/Cargo.lock', 'appmanager/Cargo.toml', '.github/workflows/audit.yml']
+  schedule:
+    - cron: '51 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lock: [appmanager/Cargo.lock]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file "${{ matrix.lock }}"
+
+  # najnowszy znacznik appmanager-v* ma opublikowane wydanie (raz w tygodniu i ręcznie)
+  wydanie:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/check-release.sh appmanager-v
+        env:
+          GH_TOKEN: ${{ github.token }}

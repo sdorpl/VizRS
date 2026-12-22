@@ -38,7 +38,7 @@ Bez zmian: Windows (WebView2) i macOS (WKWebView), serwery (`vizrs`, sidecar, pa
 - Nie zmieni Windows ani macOS.
 - Nie przyspieszy wyjścia na antenę (OBS i bezgłowy Chromium nie używają GTK).
 
-## 5. Decyzje do podjęcia
+## 5. Decyzje (D4 otwarta)
 
 | # | Propozycja | Powód |
 |---|---|---|

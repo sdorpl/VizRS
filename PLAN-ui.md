@@ -1,10 +1,8 @@
 # PLAN – spójny interfejs całego pakietu VizRS (UI)
 
-Stan: **wdrażany (od 2026-12-04)** – użytkownik zatwierdził kierunek z makiety (U-D1, 2026-12-04); kolejność: CG System
-(źródło wyglądu) → Artist → panel CG Playout i AppManager. Wydane: VizRS CG System 26.12.5 (U1, U3, U8),
-26.12.6 (U2) i 26.12.7 (U4), VizRS CG Artist 26.12.8 (U1, U3) i 26.12.9 (U4), panel VizRS CG Playout 26.12.7 (U1, U3)
-i 26.12.8 (U4), VizRS AppManager 26.12.9 (U1). U0 (inwentarz, §4) zrobiony
-2026-12-06; U2 (komponenty w `vizrs-ui.css`, wzorzec `/ui-kit`) – wydane w VizRS CG System 26.12.6 (2026-12-06). U4 wydane: VizRS CG System 26.12.7, VizRS CG Artist 26.12.9, VizRS CG Playout 26.12.8. U5–U7 wydane: VizRS CG System 26.12.8, VizRS CG Artist 26.12.10, VizRS CG Playout 26.12.9, VizRS AppManager 26.12.10 (2026-12-06). Zasada Z14 przed rozszerzeniem obejmowała tylko tokeny `vizrs-ui.css`, menu okien i okno „O programie”;
+Stan: **zakończony (2026-12-06)** – U0–U8 zrobione i wydane: VizRS CG System 26.12.5–26.12.8, VizRS CG Artist
+26.12.8–26.12.10, VizRS CG Playout 26.12.7–26.12.9, VizRS AppManager 26.12.9–26.12.10 (szczegóły – tabela §3).
+Dalej pilnuje tego zasada Z14 i bramka `ui-gate.mjs` w CI. Kierunek zatwierdzony na makiecie (U-D1, 2026-12-04);
 użytkownik (2026-12-03): spójność dotyczy **całego UI wszystkich aplikacji** – układu, nagłówków, pasków narzędzi,
 kontrolek, okien dialogowych, komunikatów, typografii i ikon.
 
@@ -12,7 +10,7 @@ Aplikacje: VizRS CG System (strona startowa, logowanie, Trio, okno Trio), VizRS 
 CG Playout (strony, okno), VizRS AppManager (egui). Źródło wspólnego wyglądu – `vizrs-ui.css` w CG System (kopie:
 `tools/sync-cg.sh`, `panel/scripts/sync-ui.sh`), w AppManagerze – `appmanager/src/theme.rs`.
 
-## 1. Stan dziś (przegląd 2026-12-03, zrzuty z serwerów testowych)
+## 1. Stan przed wdrożeniem (przegląd 2026-12-03, zrzuty z serwerów testowych)
 
 | # | Niezgodność | Gdzie |
 |---|---|---|
@@ -25,7 +23,7 @@ CG Playout (strony, okno), VizRS AppManager (egui). Źródło wspólnego wygląd
 | F7 | **Strona startowa CG System** – wygląd dokumentu bez nagłówka aplikacji i bez wspólnej nawigacji do Trio / Artist / Wyjścia | `source/web/index.html` |
 | F8 | **AppManager (egui)** – barwy z tokenów, ale kształt przycisków, kart i pigułek oraz czcionka niezależne od stron; nie sprawdzony zrzutem (egui wymaga OpenGL, brak na wirtualnym ekranie) | `appmanager/src/theme.rs`, `ui.rs` |
 
-## 2. Decyzje (propozycja)
+## 2. Decyzje (przyjęte 2026-12-04)
 
 | # | Decyzja | Dlaczego |
 |---|---|---|

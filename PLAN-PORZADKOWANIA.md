@@ -1,6 +1,6 @@
 # Porządkowanie pakietu VizRS – diagnoza i plan
 
-> Stan na 2026-11-16, wersja 7 (po P4): decyzje użytkownika D1–D9 (2026-11-15) i stan realizacji (§7).
+> **Zakończony (2026-11-16)** – zapis historyczny. Wersja 7 (po P4): decyzje użytkownika D1–D9 (2026-11-15) i stan realizacji (§7).
 > ✔ = sprawdzone przeze mnie w plikach; (agy) = tylko z raportu agy, bez sprawdzenia.
 
 ## Decyzje użytkownika (2026-11-15)
