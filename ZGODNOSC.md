@@ -11,7 +11,7 @@ Stan na 2026-12-23 (ostatnie wydanie), sprawdzone z wydaniami na GitHubie. Stosy
 | **VizRS CG System** (`sdorpl/VizRS-CG-System`) | 26.12.10 | 2026-12-23 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) |
 | **VizRS CG Artist** (`sdorpl/VizRS-CG-Artist`) | 26.12.12 | 2026-12-23 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CHANGELOG.md) |
 | **VizRS CG Playout** (`sdorpl/VizRS-CG-Playout`) | 26.12.10 | 2026-12-23 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
-| **VizRS AppManager** (`sdorpl/VizRS`, `appmanager/`) | 26.12.11 | 2026-12-23 | „Historia AppManagera” niżej |
+| **VizRS AppManager** (`sdorpl/VizRS`, `appmanager/`) | 26.12.12 | 2026-12-23 | „Historia AppManagera” niżej |
 
 Znaczniki bez wydania: **VizRS CG Artist v26.12.11** (2026-12-07, brak maszyny macOS arm64 w CI) – zawartość wyszła w 26.12.12. Wcześniejsze opisują CHANGELOG-i aplikacji. Kontrola: `tools/check-release.sh` (co tydzień w `audit.yml` każdego repo).
 
@@ -43,6 +43,7 @@ AppManager nie ma osobnego CHANGELOG-u – zmiany wydań są tutaj, etapy w [PLA
 - Od 26.12.7: własne ikony aplikacji pakietu z napisem VizRS na kartach i ikona AppManagera (rodzina ikon pakietu).
 - Od 26.12.10 (znacznik 26.12.8 bez wydania – sprawdzanie sum czcionki w Git Bash na Windows): czcionka Inter z tych samych plików co strony pakietu (PLAN-ui U1), logo i nagłówki pogrubione jak `.brand`.
 - Od 26.12.11: wiersz „Zgodność” na karcie, gdy inna aplikacja pakietu na tym komputerze jest starsza niż wymaga tabela niżej (PLAN-appmanager E4); `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650).
+- Od 26.12.12: ikona w zasobniku – otwieranie aplikacji, „Aktualizuj wszystko”, a po włączeniu „Po zamknięciu okna zostań w zasobniku” praca bez okna (PLAN-appmanager E3); `.deb` i `.rpm` wymagają bibliotek X11, bez których okno nie otwierało się na minimalnym systemie (`libxkbcommon-x11`, `libXcursor`, `libXi`).
 
 Archiwalne: **VizRS Live** (`sdorpl/VizRS-Live-Playout`, zarchiwizowane) – ostatnie wydanie 26.11.10 (2026-11-14) przed połączeniem z CG Playout (obrazy `vizrs-live:26.11.10`, `vizrs-live-legacy:26.11.10`, `VizRS-Live-26.11.10-x86_64.AppImage`). Od 26.11.11 panel wychodzi w wydaniach VizRS CG Playout.
 

@@ -1,6 +1,6 @@
 # Plan domknięcia zaczętych punktów
 
-Stan: **w realizacji** – fale 1 i 3 zrobione (2026-12-23; zasobnik AppManagera z D14 czeka na wydanie), fale 2 i 4 – do zrobienia. Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
+Stan: **w realizacji** – fale 1 i 3 zrobione (2026-12-23), fale 2 i 4 – do zrobienia. Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
 
 **Co tu jest, a czego nie ma.** Tu jest tylko kolejność, zależności i warunek „gotowe, gdy”. Opis i stan punktu ma jedno źródło – plan albo LUKI z kolumny „Źródło”; po wykonaniu zmienia się stan tam, a tutaj punkt się skreśla (`~~D9~~` z datą i wersją). Nowych funkcji ten plan nie dodaje.
 
@@ -41,7 +41,7 @@ Wszystko w tej fali dotyka maszyn ze stosami produkcyjnymi, więc każdy punkt w
 | ~~D11~~ | **Zrobione 2026-12-23, Artist 26.12.12.** „Zapisz serwer bez łączenia” (#12) i przywracanie kopii magazynu w oknie (#8) | CG Artist | LUKI #12, #8 | – | oba w teście okna w działaniu; punkty usunięte z LUKI |
 | ~~D12~~ | **Zrobione 2026-12-23, CG System 26.12.10, Artist 26.12.12.** Zmieniony zasób o tej samej nazwie przy wysyłce: skrót pliku z serwera | CG System, CG Artist | LUKI Artist #11 | – | styk opisany w `docs/API.md` i `STYKI.md`; ze starszym serwerem Artist działa jak dziś |
 | ~~D13~~ | **Zrobione 2026-12-23, Artist 26.12.12; #4 zapisane jako ograniczenie Waylanda.** Przeniesienie scen z `~/.local/share/vizrs` (#10), położenie okna na Waylandzie (#4), Flatpak (#5) | CG Artist | LUKI #10, #4, #5 | – | #10 i #5 zrobione; #4 rozwiązane albo zapisane jako ograniczenie Waylanda |
-| ~~D14~~ | **Zrobione 2026-12-23: E4 – AppManager 26.12.11, E3 – `main` (26.12.12, przed wydaniem).** Ostrzeżenie o niezgodnych wersjach sąsiadów (E4), potem zasobnik (E3) | VizRS | PLAN-appmanager E3, E4 | – | test z wersją sąsiada niższą od minimalnej; zasobnik na trzech systemach w CI |
+| ~~D14~~ | **Zrobione 2026-12-23: E4 – AppManager 26.12.11, E3 – 26.12.12.** Ostrzeżenie o niezgodnych wersjach sąsiadów (E4), potem zasobnik (E3) | VizRS | PLAN-appmanager E3, E4 | – | test z wersją sąsiada niższą od minimalnej; zasobnik na trzech systemach w CI |
 
 W D14 najpierw E4: dane są już w `ZGODNOSC.md` („Wymagane minimalne wersje”), a zasobnik wymagał nowej zależności (`tray-icon`, zgoda użytkownika 2026-12-23).
 
