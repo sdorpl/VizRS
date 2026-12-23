@@ -7,6 +7,7 @@
 
 mod appimage;
 mod catalog;
+mod compat;
 // kopia z VizRS CG System (tools/sync-cg.sh) – bez rustfmt (formatowanie źródła); AppManager nie używa części funkcji
 // (strony w oknie, wzorce `tr`)
 #[allow(dead_code)]

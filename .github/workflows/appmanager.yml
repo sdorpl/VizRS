@@ -4,9 +4,9 @@ name: AppManager
 on:
   push:
     branches: [main]
-    paths: ['appmanager/**', '.github/workflows/appmanager.yml']
+    paths: ['appmanager/**', 'ZGODNOSC.md', '.github/workflows/appmanager.yml']
   pull_request:
-    paths: ['appmanager/**', '.github/workflows/appmanager.yml']
+    paths: ['appmanager/**', 'ZGODNOSC.md', '.github/workflows/appmanager.yml']
   workflow_dispatch:
   workflow_call:
 

@@ -151,5 +151,10 @@ VizRSI18n.add('en', {
   "Zaktualizowano {app} {v} na miejscu": "Updated {app} {v} in place",
   "zastąpi pakiet {old} w tej samej instalacji": "replaces the {old} package in the same installation",
   "zbudowany ze źródeł – zaktualizuj ręcznie": "built from source – update manually",
-  "zła ścieżka: {path}": "invalid path: {path}"
+  "zła ścieżka: {path}": "invalid path: {path}",
+  "Zgodność": "Compatibility",
+  "zaktualizuj {app} do {min} lub nowszej: {why}": "update {app} to {min} or newer: {why}",
+  "powiązania scen (dock) działają w uproszczeniu": "scene docking works in a simplified way",
+  "bez logowania kontem panelu": "no sign-in with the panel account",
+  "wysyłka nie nadpisze zmienionego pliku": "sending cannot overwrite a changed file"
 });

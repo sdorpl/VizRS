@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Sense, Stroke, TextureHandle, Vec2};
 
 use crate::catalog::{App, Kind, Scope, APPS};
+use crate::compat;
 use crate::lang::{self, t, tf};
 use crate::platform::{Os, Platform};
 use crate::release::{self, Release};
@@ -1157,6 +1158,23 @@ impl Manager {
                             },
                             theme::ACC_HI,
                         );
+                    }
+                    // za stara druga aplikacja pakietu na tym komputerze (E4)
+                    if let Some(have) = &inst.version {
+                        let version = |id: &str| {
+                            let j = APPS.iter().position(|a| a.id == id)?;
+                            self.cards[j].installed.as_ref()?.version.clone()
+                        };
+                        for old in compat::too_old(app.id, have, version) {
+                            let name = APPS.iter().find(|a| a.id == old.needs).map_or(old.needs, |a| a.name);
+                            row(ui, &t("Zgodność"), true,
+                                tf(
+                                    "zaktualizuj {app} do {min} lub nowszej: {why}",
+                                    &[("app", name), ("min", old.min), ("why", &old.why.join("; "))],
+                                ),
+                                theme::ACC_HI,
+                            );
+                        }
                     }
                     // inny format niż zainstalowany – druga kopia obok (starą trzeba usunąć)
                     if let (Some(have), Some((want, _, _))) = (inst.kind, &pkg) {

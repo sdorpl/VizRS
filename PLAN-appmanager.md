@@ -1,7 +1,7 @@
 # PLAN – VizRS AppManager (centralny launcher aplikacji natywnych)
 
-Stan: **wydanie 26.12.10 (2026-12-06)** – E1, E2, E5 zrobione, E3 częściowo (samoaktualizacja od 26.12.3; zasobnik
-otwarty), E4 – do zrobienia (§4). Zmiany kolejnych wydań – `ZGODNOSC.md` „Historia AppManagera”. Do próby ręcznej:
+Stan: **wydanie 26.12.11 (2026-12-23)** – E1, E2, E4, E5 zrobione, E3 częściowo (samoaktualizacja od 26.12.3; zasobnik
+czeka na zgodę na nową zależność, §4). Zmiany kolejnych wydań – `ZGODNOSC.md` „Historia AppManagera”. Do próby ręcznej:
 instalacja i samoaktualizacja na Windows, macOS oraz z `.deb` / `.rpm`.
 
 VizRS AppManager (`vizrs-appmanager`, katalog [`appmanager/`](appmanager/)) to jedno miejsce do instalacji, aktualizacji
@@ -147,8 +147,8 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 |---|---|---|---|
 | **E1** | Katalog, instalacja systemowa, uruchamianie; wygląd pakietu; CI (Linux, Windows, macOS) | A1–A5 | **zrobione – 26.11.1 (2026-11-29)**: lokalnie fmt, clippy, 11 testów, test sieciowy (pobranie i SHA-256 z wydania Trio), zrzuty okna pod xvfb. **Do próby ręcznej:** instalacja w systemie na każdym systemie (okno hasła / UAC), uruchamianie z instalacji |
 | **E2** | Aktualizacje: sprawdzanie przy starcie i co kilka godzin, „Aktualizuj wszystko”, powiadomienie | E1 | **zrobione – 26.11.3**: sprawdzanie przy starcie i co 6 h (stopka: „następne sprawdzenie za …”), „Aktualizuj wszystko (n)” – kolejka, po jednej instalacji naraz („Usuń z kolejki”); działająca aplikacja – aktualizacja zaraz po jej zamknięciu (sprawdzanie co 3 s, „Anuluj”); powiadomienie raz na wersję (Linux `notify-send`, macOS Centrum powiadomień, Windows – okno prosi o uwagę w pasku zadań), wersje w `appmanager.json` |
-| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | **samoaktualizacja – zrobiona (26.12.3)**: wszystkie sposoby instalacji (§3), test sieciowy pełnej ścieżki `.tar.gz`; **do próby ręcznej:** Windows (instalator, `.zip`), macOS, `.deb` / `.rpm`. Zasobnik – otwarty |
-| **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | do zrobienia |
+| **E3** | Zasobnik z listą aplikacji, samoaktualizacja AppManagera | E1, E5 | **samoaktualizacja – zrobiona (26.12.3)**: wszystkie sposoby instalacji (§3), test sieciowy pełnej ścieżki `.tar.gz`; **do próby ręcznej:** Windows (instalator, `.zip`), macOS, `.deb` / `.rpm`. Zasobnik – otwarty: egui go nie ma, potrzebna nowa zależność (`tray-icon`, na Linuksie także GTK i libayatana) – decyzja użytkownika |
+| **E4** | Zgodność wersji: ostrzeżenie wg minimalnych wersji sąsiadów (dane z `ZGODNOSC.md` w wydaniu AppManagera) | E1, E5 | **zrobione – 26.12.11**: wiersz „Zgodność” na karcie, gdy inna aplikacja pakietu na tym komputerze jest za stara („zaktualizuj VizRS Trio do 26.12.10 lub nowszej: …”). Reguły w `src/compat.rs`, test pilnuje ich z tabelą „Minimalne wersje sąsiadów”. Tylko programy z paczek; wersji serwerów (panel, obrazy Dockera) AppManager nie zna |
 | **E5** | Wydanie AppManagera: wersja rok.miesiąc.rewizja, paczki, workflow wydania w centrum z bramką CI, wiersz w `ZGODNOSC.md` | E1 | **zrobione – 26.11.1 (2026-11-29)**: `.github/workflows/appmanager-release.yml` (znacznik `appmanager-v<wersja>`, bramka `appmanager.yml`), `appmanager/packaging/linux.sh` (`.deb`, `.rpm`, AppImage od 26.11.2, `.tar.gz`; `.rpm` instalowany w kontenerze Fedory, AppImage – `--version` z paczki), `packaging/macos.sh` (`.app` w `.dmg`), Windows – `.zip` |
 
 ## 5. Ograniczenia – usunięte (2026-11-29) i otwarte
