@@ -1,12 +1,12 @@
 # Plan domknięcia zaczętych punktów
 
-Stan: **do realizacji** (2026-12-22). Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
+Stan: **w realizacji** – fale 1 i 3 zrobione (2026-12-23) poza zasobnikiem AppManagera (D14, E3), fale 2 i 4 – do zrobienia. Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
 
 **Co tu jest, a czego nie ma.** Tu jest tylko kolejność, zależności i warunek „gotowe, gdy”. Opis i stan punktu ma jedno źródło – plan albo LUKI z kolumny „Źródło”; po wykonaniu zmienia się stan tam, a tutaj punkt się skreśla (`~~D9~~` z datą i wersją). Nowych funkcji ten plan nie dodaje.
 
 ## 1. Skąd kolejność
 
-1. **Wydania najpierw.** W `main` leżą poprawki bezpieczeństwa (`serde_json`: RUSTSEC-2026-0649, -0650, -0659) i zawartość Artist 26.12.11, która nie doszła do użytkowników. Wydany CG System 26.12.9 nie nadaje się jako `VIZRS_REF`, więc CG Playout stoi na rendererze z 26.11.13.
+1. **Wydania najpierw.** W `main` leżą poprawki bezpieczeństwa (`serde_json`: RUSTSEC-2026-0649, -0650, -0659) i zawartość Artist 26.12.11, która nie doszła do użytkowników. Wydany CG System 26.12.9 nie nadaje się jako `VIZRS_REF`, więc CG Playout stoi na rendererze z 26.11.13. (Stan z 2026-12-22, przed falą 1.)
 2. **Pomiar przed optymalizacją.** Reszta renderera natywnego (D15) to największa praca w pakiecie; o jej zakresie ma decydować zmierzony koszt na Ampere A1, a nie szacunek z x86.
 3. **Małe domknięcia przed dużymi.** D9–D14 są niezależne od pomiaru i od siebie – można je robić w dowolnej kolejności, także równolegle z falą 2.
 
@@ -16,10 +16,10 @@ Stan: **do realizacji** (2026-12-22). Zbiera w jednej kolejności wszystko, co w
 
 | # | Zakres | Repo | Źródło | Wymaga | Gotowe, gdy |
 |---|---|---|---|---|---|
-| **D1** | Wydanie z zawartością znacznika 26.12.11 („Pójdzie natywnie?”, alert OUT bez stop pointu) i `serde_json` 1.0.157 | CG Artist | STATUS „Następne” 0 | commit zasad w CG System (§3) | wydanie jest na GitHubie, `tools/check-release.sh` zwraca 0 |
-| **D2** | Wydanie z `source/render/Cargo.lock` zgodnym z `vizrs-model`; CI buduje renderer z `--locked` | CG System | STATUS „Następne” 1 | – | `cargo build --locked` renderera z nowego znacznika przechodzi |
-| **D3** | Wydanie z `VIZRS_REF` na znacznik z D2 (dziś v26.11.13) i `serde_json` 1.0.157 w oknie panelu | CG Playout | STATUS „Następne” 1 | D2 | obraz `vizrs-cg` zbudowany dla amd64 i arm64; `vizrs-render check` na show INFO24 i R7 bez różnic względem 26.11.13 |
-| **D4** | Wydanie AppManagera z `serde_json` 1.0.157; cotygodniowy audyt centrum | VizRS | `ZGODNOSC.md` | – | wydanie `appmanager-v*` na GitHubie, `audit.yml` zielony; wiersze D1–D4 w `ZGODNOSC.md` |
+| ~~D1~~ | **Zrobione 2026-12-23, Artist 26.12.12.** Wydanie z zawartością znacznika 26.12.11 („Pójdzie natywnie?”, alert OUT bez stop pointu) i `serde_json` 1.0.157 | CG Artist | STATUS „Następne” 0 | commit zasad w CG System (§3) | wydanie jest na GitHubie, `tools/check-release.sh` zwraca 0 |
+| ~~D2~~ | **Zrobione 2026-12-23, CG System 26.12.10.** Wydanie z `source/render/Cargo.lock` zgodnym z `vizrs-model`; CI buduje renderer z `--locked` | CG System | STATUS „Następne” 1 | – | `cargo build --locked` renderera z nowego znacznika przechodzi |
+| ~~D3~~ | **Zrobione 2026-12-23, CG Playout 26.12.10.** Wydanie z `VIZRS_REF` na znacznik z D2 (dziś v26.11.13) i `serde_json` 1.0.157 w oknie panelu | CG Playout | STATUS „Następne” 1 | D2 | obraz `vizrs-cg` zbudowany dla amd64 i arm64; `vizrs-render check` na show INFO24 i R7 bez różnic względem 26.11.13 |
+| ~~D4~~ | **Zrobione 2026-12-23, AppManager 26.12.11.** Wydanie AppManagera z `serde_json` 1.0.157; cotygodniowy audyt centrum | VizRS | `ZGODNOSC.md` | – | wydanie `appmanager-v*` na GitHubie, `audit.yml` zielony; wiersze D1–D4 w `ZGODNOSC.md` |
 
 ### Fala 2 – pomiar na Ampere A1
 
@@ -36,12 +36,12 @@ Wszystko w tej fali dotyka maszyn ze stosami produkcyjnymi, więc każdy punkt w
 
 | # | Zakres | Repo | Źródło | Wymaga | Gotowe, gdy |
 |---|---|---|---|---|---|
-| **D9** | L5 – wskaźnik scen z ciągłym ruchem w stanie ustalonym (`blink`, pętla, tło, ticker `crawl`, wideo) | CG Artist | PLAN-lekkie-output L5, LUKI CG System #20 | decyzja P1 | scena z każdym z pięciu rodzajów ruchu jest oznaczona, statyczna – nie; plan zamknięty |
-| **D10** | I5b – `translate="no"` w listach z nazwami z ErsatzTV poza `table()` | CG Playout | PLAN-i18n I5b | – | test e2e panelu po angielsku: nazwy użytkownika bez zmian; PLAN-i18n zamknięty |
-| **D11** | „Zapisz serwer bez łączenia” (#12) i przywracanie kopii magazynu w oknie (#8) | CG Artist | LUKI #12, #8 | – | oba w teście okna w działaniu; punkty usunięte z LUKI |
-| **D12** | Zmieniony zasób o tej samej nazwie przy wysyłce: skrót pliku z serwera | CG System, CG Artist | LUKI Artist #11 | – | styk opisany w `docs/API.md` i `STYKI.md`; ze starszym serwerem Artist działa jak dziś |
-| **D13** | Przeniesienie scen z `~/.local/share/vizrs` (#10), położenie okna na Waylandzie (#4), Flatpak (#5) | CG Artist | LUKI #10, #4, #5 | – | #10 i #5 zrobione; #4 rozwiązane albo zapisane jako ograniczenie Waylanda |
-| **D14** | Ostrzeżenie o niezgodnych wersjach sąsiadów (E4), potem zasobnik (E3) | VizRS | PLAN-appmanager E3, E4 | – | test z wersją sąsiada niższą od minimalnej; zasobnik na trzech systemach w CI |
+| ~~D9~~ | **Zrobione 2026-12-23, Artist 26.12.12.** L5 – wskaźnik scen z ciągłym ruchem w stanie ustalonym (`blink`, pętla, tło, ticker `crawl`, wideo) | CG Artist | PLAN-lekkie-output L5, LUKI CG System #20 | decyzja P1 | scena z każdym z pięciu rodzajów ruchu jest oznaczona, statyczna – nie; plan zamknięty |
+| ~~D10~~ | **Zrobione 2026-12-23, CG Playout 26.12.10.** I5b – `translate="no"` w listach z nazwami z ErsatzTV poza `table()` | CG Playout | PLAN-i18n I5b | – | test e2e panelu po angielsku: nazwy użytkownika bez zmian; PLAN-i18n zamknięty |
+| ~~D11~~ | **Zrobione 2026-12-23, Artist 26.12.12.** „Zapisz serwer bez łączenia” (#12) i przywracanie kopii magazynu w oknie (#8) | CG Artist | LUKI #12, #8 | – | oba w teście okna w działaniu; punkty usunięte z LUKI |
+| ~~D12~~ | **Zrobione 2026-12-23, CG System 26.12.10, Artist 26.12.12.** Zmieniony zasób o tej samej nazwie przy wysyłce: skrót pliku z serwera | CG System, CG Artist | LUKI Artist #11 | – | styk opisany w `docs/API.md` i `STYKI.md`; ze starszym serwerem Artist działa jak dziś |
+| ~~D13~~ | **Zrobione 2026-12-23, Artist 26.12.12; #4 zapisane jako ograniczenie Waylanda.** Przeniesienie scen z `~/.local/share/vizrs` (#10), położenie okna na Waylandzie (#4), Flatpak (#5) | CG Artist | LUKI #10, #4, #5 | – | #10 i #5 zrobione; #4 rozwiązane albo zapisane jako ograniczenie Waylanda |
+| **D14** | **E4 zrobione 2026-12-23, AppManager 26.12.11;** E3 czeka na zgodę na zależność `tray-icon`. Ostrzeżenie o niezgodnych wersjach sąsiadów (E4), potem zasobnik (E3) | VizRS | PLAN-appmanager E3, E4 | – | test z wersją sąsiada niższą od minimalnej; zasobnik na trzech systemach w CI |
 
 W D14 najpierw E4: dane są już w `ZGODNOSC.md` („Wymagane minimalne wersje”), a zasobnik może wymagać nowej zależności, na którą potrzebna jest zgoda użytkownika.
 
@@ -68,7 +68,7 @@ Gdy GitHub znów nie przydzieli maszyny macOS (powód braku 26.12.11), najpierw 
 
 | # | Pytanie | Rekomendacja | Blokuje |
 |---|---|---|---|
-| **P1** | Gdzie pokazać L5: osobny znaczek czy część pigułki „Pójdzie natywnie?” | część pigułki – oba mówią o koszcie sceny na kanale | D9 |
+| ~~P1~~ | **Rozstrzygnięte 2026-12-23: część pigułki.** Gdzie pokazać L5: osobny znaczek czy część pigułki „Pójdzie natywnie?” | część pigułki – oba mówią o koszcie sceny na kanale | D9 |
 | **P2** | T3 – usunięcie `/artist` z serwera (3.0) | usunąć w 3.0; VizRS CG Artist zastępuje go od 0.3.0 | – |
 | **P3** | Podpis paczek (Apple Developer ID, Authenticode) – LUKI CG System #19, Artist #13 | rozstrzygnąć po D16: to stały koszt, a potrzebny głównie przy instalacjach poza własnymi stanowiskami | – |
 | **P4** | Ruch belek: ustawianie w Trio (A3), nazwany stos (B5) | nie robić, dopóki operator tego nie zgłosi; reguły ustawia się w Artist | – |
