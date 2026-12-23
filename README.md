@@ -344,7 +344,7 @@ Status of each application – **only in its own repository** (single source of 
 
 Released versions and minimum neighbor versions – [ZGODNOSC.md](ZGODNOSC.md). What is left to finish across the suite, in order – [PLAN-domkniecie.md](PLAN-domkniecie.md).
 
-Suite-wide plans still open: VizRS AppManager ([PLAN-appmanager.md](PLAN-appmanager.md): E3 tray), GTK 4 ([PLAN-gtk4.md](PLAN-gtk4.md), waiting for Tauri) and the native renderer (PLAN-native in CG System, work in CG System and CG Playout). Completed: multilingual interface, consistent UI, cleanup and merge, refactoring, separating Artist (except the postponed A5).
+Suite-wide plans still open: GTK 4 ([PLAN-gtk4.md](PLAN-gtk4.md), waiting for Tauri) and the native renderer (PLAN-native in CG System, work in CG System and CG Playout). Completed: VizRS AppManager ([PLAN-appmanager.md](PLAN-appmanager.md)), multilingual interface, consistent UI, cleanup and merge, refactoring, separating Artist (except the postponed A5).
 
 ## License
 

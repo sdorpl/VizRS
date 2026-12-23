@@ -5,14 +5,16 @@
 # Osobny workspace z własnym Cargo.lock. Dozwolone zależności (decyzja użytkownika 2026-11-29 – wariant B: egui tylko
 # dla AppManagera, okna aplikacji zostają na Tauri):
 #   eframe / egui (okno i interfejs, OpenGL przez glow, bez WebView), ureq z rustls (API i pobieranie z GitHuba),
-#   serde_json (odpowiedzi API), png (ikony aplikacji – ten sam crate co vizrs-render).
+#   serde_json (odpowiedzi API), png (ikony aplikacji – ten sam crate co vizrs-render),
+#   tray-icon (zasobnik systemowy – decyzja użytkownika 2026-12-23; na Linuksie cecha `ksni`: D-Bus w czystym Ruście,
+#   bez GTK i libayatana, więc paczki nie wymagają nowych bibliotek).
 # Windows: dodatkowo renderer wgpu tylko z DirectX 12 (decyzja użytkownika 2026-12-01) – okno działa bez sterownika
 #   z OpenGL 2.0+ (QEMU, pulpit zdalny, podstawowy sterownik ekranu) dzięki programowemu WARP; OpenGL zostaje zapasem.
 # SHA-256 – własna implementacja (src/sha256.rs), bez crate'a.
 # Zasoby Windows (ikona pliku, manifest, VERSIONINFO) – build.rs składa plik .res sam, bez crate'a i rc.exe.
 [package]
 name = "vizrs-appmanager"
-version = "26.12.11"
+version = "26.12.12"
 license = "MIT"
 edition = "2021"
 description = "VizRS AppManager – instalacja i uruchamianie aplikacji natywnych pakietu VizRS"
@@ -28,6 +30,7 @@ egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde_json = "1"
 png = "0.18"
+tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
 
 # Windows: DirectX 12 (wgpu) obok OpenGL – bez Vulkana i GL w wgpu
 [target.'cfg(windows)'.dependencies]

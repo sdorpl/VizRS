@@ -20,6 +20,17 @@ if ($p.HasExited) { throw "okno: program zakończył się (kod $($p.ExitCode)): 
 Stop-Process -Id $p.Id -Force
 "stderr: $err"
 if ($err -notmatch 'okno – wgpu') { throw "okno nie wystartowało przez DirectX 12 (wgpu): $err" }
+# zasobnik: ikona, okno chowa się i wraca, „Zakończ” kończy program (polecenia wydaje --tray-test, jak kliknięcia w menu)
+$env:VIZRS_CONFIG = Join-Path ([IO.Path]::GetTempPath()) 'vizrs-am-tray'
+$p = Start-Process -PassThru $exe -ArgumentList '--tray-test' -RedirectStandardError am-tray.txt
+$null = $p.Handle # bez tego ExitCode bywa pusty
+$done = $p.WaitForExit(60000)
+if (-not $done) { Stop-Process -Id $p.Id -Force }
+$env:VIZRS_CONFIG = $null
+$err = [IO.File]::ReadAllText((Resolve-Path am-tray.txt))
+"zasobnik: $err"
+if (-not $done -or $p.ExitCode -ne 0) { throw "zasobnik: program nie zakończył się sam (kod $($p.ExitCode))" }
+if ($err -notmatch 'zasobnik – ikona' -or [regex]::Matches($err, 'okno schowane').Count -ne 2 -or [regex]::Matches($err, 'okno pokazane').Count -ne 1) { throw 'zasobnik: okno nie schowało się albo nie wróciło' }
 iscc "/DAppVersion=$Version" appmanager/packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw "iscc: kod $LASTEXITCODE" }
 $setup = Get-Item "dist/VizRS-AppManager-$Version-windows-x86_64-setup.exe"

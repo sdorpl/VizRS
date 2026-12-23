@@ -1,6 +1,6 @@
 //! Ustawienia AppManagera w `appmanager.json` katalogu konfiguracji pakietu (Linux `~/.config/vizrs`,
 //! Windows `%APPDATA%\VizRS`, macOS `~/Library/Application Support/VizRS`): wybrany format paczki na Linuksie
-//! i wersje, o których już powiadomiliśmy. Zapis atomowy (plik tymczasowy, `fsync`, `rename`); uszkodzony plik
+//! wersje, o których już powiadomiliśmy, i zostawanie w zasobniku. Zapis atomowy (plik tymczasowy, `fsync`, `rename`); uszkodzony plik
 //! = ustawienia domyślne (nie nadpisujemy go, dopóki użytkownik czegoś nie zmieni).
 
 use std::collections::BTreeMap;
@@ -19,6 +19,8 @@ pub struct Settings {
     pub notified: BTreeMap<String, String>,
     /// zakres instalacji: `system` (dla wszystkich) albo `user` (tylko dla mnie)
     pub scope: Option<String>,
+    /// po zamknięciu okna program zostaje w zasobniku
+    pub stay_in_tray: bool,
 }
 
 /// Katalog ustawień (`VIZRS_CONFIG` albo katalog konfiguracji użytkownika) – też w oknie „O programie”.
@@ -67,12 +69,13 @@ impl Settings {
                 .as_str()
                 .filter(|s| *s == "system" || *s == "user")
                 .map(str::to_string),
+            stay_in_tray: v["stayInTray"].as_bool().unwrap_or(false),
         }
     }
 
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(
-            &json!({ "linuxKind": self.linux_kind, "notified": self.notified, "scope": self.scope }),
+            &json!({ "linuxKind": self.linux_kind, "notified": self.notified, "scope": self.scope, "stayInTray": self.stay_in_tray }),
         )
         .unwrap_or_default()
     }
@@ -117,6 +120,7 @@ mod tests {
         s.linux_kind.insert("vizrs-trio".into(), "appimage".into());
         s.notified.insert("vizrs-cg-artist".into(), "26.11.14".into());
         s.scope = Some("user".into());
+        s.stay_in_tray = true;
         assert_eq!(Settings::parse(&s.to_json()), s);
         assert_eq!(Settings::parse("nie json"), Settings::default());
         let bad = Settings::parse(r#"{"linuxKind":{"a b":"deb","ok":"x/y","dobre":"rpm"},"notified":{"x":5}}"#);

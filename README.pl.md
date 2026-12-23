@@ -1,4 +1,4 @@
-<!-- translation-source: README.md 5f41ba31f897 -->
+<!-- translation-source: README.md 186a5dd4e3ec -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -370,7 +370,7 @@ Stan każdej aplikacji – **tylko w jej repozytorium** (jedno źródło stanu; 
 
 Wydane wersje i minimalne wersje sąsiadów – [ZGODNOSC.md](ZGODNOSC.md). Co zostało do domknięcia w całym pakiecie, w kolejności – [PLAN-domkniecie.md](PLAN-domkniecie.md).
 
-Otwarte plany pakietu: VizRS AppManager ([PLAN-appmanager.md](PLAN-appmanager.md): E3 zasobnik), GTK 4 ([PLAN-gtk4.md](PLAN-gtk4.md), czeka na Tauri) i renderer natywny (PLAN-native w CG System, prace w CG System i CG Playout). Zakończone: wielojęzyczny interfejs, spójny UI, porządkowanie i połączenie, refaktoryzacja, oddzielenie Artist (poza odłożonym A5).
+Otwarte plany pakietu: GTK 4 ([PLAN-gtk4.md](PLAN-gtk4.md), czeka na Tauri) i renderer natywny (PLAN-native w CG System, prace w CG System i CG Playout). Zakończone: VizRS AppManager ([PLAN-appmanager.md](PLAN-appmanager.md)), wielojęzyczny interfejs, spójny UI, porządkowanie i połączenie, refaktoryzacja, oddzielenie Artist (poza odłożonym A5).
 
 ## Licencja
 

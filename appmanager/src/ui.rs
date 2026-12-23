@@ -8,8 +8,12 @@
 //! domyślnie idzie formatem, w którym aplikacja jest zainstalowana.
 //! Samoaktualizacja AppManagera ([`crate::selfupdate`]): pasek nad kartami z nową wersją, instalacja w tle bez okien
 //! instalatora i ponowne uruchomienie.
+//! Zasobnik ([`crate::tray`]): stan ([`Manager`]) żyje dłużej niż okno ([`Window`]) – na Linuksie okno zamyka się,
+//! a program zostaje w zasobniku i może je otworzyć ponownie.
 
+use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -26,6 +30,7 @@ use crate::selfupdate::{self, Install};
 use crate::settings::Settings;
 use crate::system::{self, Installed};
 use crate::theme::{self, bold, button, button_acc, pill, sec, semibold, Tone};
+use crate::tray::{self, Cmd, Item, Tray};
 
 /// Paczka do wyboru: rodzaj, plik, rozmiar.
 type Pkg = (Kind, String, u64);
@@ -98,13 +103,28 @@ pub struct Manager {
     me: SelfCard,
     /// otwarte okno „O programie”
     about: bool,
+    tray: Tray,
+    /// okno schowane w zasobniku (Windows, macOS) albo zamknięte (Linux) – z blokadą dla drugiego startu
+    hidden: Option<Option<tray::Hidden>>,
+    /// „Zakończ” z zasobnika – zamknięcie okna kończy program mimo ustawienia
+    quit: bool,
 }
+
+/// Okno programu; stan jest wspólny z pętlą zasobnika w `main`.
+pub struct Window(pub Rc<RefCell<Manager>>);
 
 fn texture(ctx: &egui::Context, name: &str, png_bytes: &[u8]) -> TextureHandle {
     let img = crate::decode_png(png_bytes)
         .map(|(w, h, rgba)| egui::ColorImage::from_rgba_unmultiplied([w, h], &rgba))
         .unwrap_or_else(|| egui::ColorImage::new([1, 1], vec![Color32::TRANSPARENT]));
     ctx.load_texture(name, img, egui::TextureOptions::LINEAR)
+}
+
+fn textures(ctx: &egui::Context) -> (Vec<TextureHandle>, TextureHandle) {
+    (
+        APPS.iter().map(|a| texture(ctx, a.id, a.icon)).collect(),
+        texture(ctx, "logo", include_bytes!("../assets/icons/appmanager.png")),
+    )
 }
 
 fn kind_from_key(k: &str) -> Option<Kind> {
@@ -122,11 +142,11 @@ fn kind_from_key(k: &str) -> Option<Kind> {
 }
 
 impl Manager {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        theme::install(&cc.egui_ctx);
+    /// `test` – `--tray-test`: zostaje w zasobniku bez zapisu ustawienia, polecenia wydaje test.
+    pub fn new(ctx: &egui::Context, test: bool) -> Self {
+        theme::install(ctx);
         let (tx, rx) = channel();
-        let icons = APPS.iter().map(|a| texture(&cc.egui_ctx, a.id, a.icon)).collect();
-        let logo = texture(&cc.egui_ctx, "logo", include_bytes!("../assets/icons/appmanager.png"));
+        let (icons, logo) = textures(ctx);
         let mut m = Manager {
             platform: Platform::current(),
             cards: APPS.iter().map(|_| Card::default()).collect(),
@@ -146,9 +166,25 @@ impl Manager {
                 note: None,
             },
             about: false,
+            tray: Tray::new(),
+            hidden: None,
+            quit: false,
         };
-        m.refresh(&cc.egui_ctx);
+        m.tray.attach(ctx);
+        if test {
+            m.settings.stay_in_tray = true;
+            m.tray.self_test();
+        }
+        m.refresh(ctx);
         m
+    }
+
+    /// Nowe okno dla istniejącego stanu (ponowne otwarcie z zasobnika, zapasowy renderer).
+    pub fn attach(&mut self, ctx: &egui::Context) {
+        theme::install(ctx);
+        (self.icons, self.logo) = textures(ctx);
+        self.tray.attach(ctx);
+        self.hidden = None;
     }
 
     /// Zakres instalacji z ustawień (domyślnie dla wszystkich).
@@ -493,6 +529,10 @@ impl Manager {
                 Msg::SelfLatest(r) => self.me.latest = Some(r),
                 Msg::SelfProgress(f, s) => self.me.job = Some((f, s)),
                 Msg::SelfDone(r) => {
+                    // nowa wersja ma otworzyć okno, a nie oddać je temu programowi
+                    if let Some(h) = &mut self.hidden {
+                        *h = None;
+                    }
                     let r = r.and_then(|()| match &self.me.install {
                         // kończy proces, gdy nowa wersja wystartowała
                         Some(inst) => selfupdate::restart(inst),
@@ -789,25 +829,184 @@ fn mb(b: u64) -> f64 {
     b as f64 / 1_048_576.0
 }
 
-impl eframe::App for Manager {
+impl eframe::App for Window {
+    /// Też przy schowanym oknie (Windows, macOS) – wtedy bez rysowania.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let mut m = self.0.borrow_mut();
+        // zamknięcie okna przed poleceniami z zasobnika: `close_requested` schowanego okna jest nieaktualne
+        if m.hidden.is_none() && ctx.input(|i| i.viewport().close_requested()) {
+            m.closing(ctx);
+        }
+        m.tick(ctx);
+        while let Some(c) = m.tray.next() {
+            m.command(ctx, c);
+        }
+        if m.hidden
+            .as_ref()
+            .is_some_and(|h| h.as_ref().is_some_and(tray::Hidden::asked))
+        {
+            m.command(ctx, Cmd::Show);
+        }
+        // okno budzi się co minutę (sprawdzanie co 6 h) – bez zdarzeń egui nie rysuje; schowane – co sekundę
+        // (prośba drugiego startu), z trwającą instalacją – często (wątki mogą budzić poprzednie okno)
+        ctx.request_repaint_after(if m.busy() {
+            Duration::from_millis(250)
+        } else if m.hidden.is_some() {
+            Duration::from_secs(1)
+        } else {
+            Duration::from_secs(60)
+        });
+    }
+
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = &root.ctx().clone();
+        self.0.borrow_mut().draw(root);
+    }
+}
+
+/// Co dalej po wyjściu z pętli zasobnika bez okna (Linux).
+#[derive(Debug, PartialEq, Eq)]
+pub enum Next {
+    Show,
+    Quit,
+}
+
+impl Manager {
+    /// Wspólne dla okna i zasobnika: wyniki wątków, sprawdzanie co 6 godzin, menu zasobnika.
+    fn tick(&mut self, ctx: &egui::Context) {
         self.pump(ctx);
+        if !self.checking && !self.busy() && self.last_check.elapsed() >= CHECK_EVERY {
+            self.refresh(ctx);
+        }
+        let items = self.tray_items();
+        self.tray.sync(items);
+    }
+
+    fn updates(&self) -> usize {
+        self.cards
+            .iter()
+            .filter(|c| update_available(c) && c.job.is_none() && !c.queued)
+            .count()
+    }
+
+    fn tray_items(&self) -> Vec<Item> {
+        let mut v = vec![Item::Button(Cmd::Show, t("Pokaż okno"), true), Item::Line];
+        for (i, c) in self.cards.iter().enumerate() {
+            let app = [("app", APPS[i].name)];
+            v.push(if c.installed.is_some() {
+                Item::Button(Cmd::Open(i), tf("Otwórz {app}", &app), true)
+            } else {
+                Item::Button(Cmd::Open(i), tf("{app} – niezainstalowany", &app), false)
+            });
+        }
+        v.push(Item::Line);
+        let n = self.updates();
+        v.push(if n > 0 {
+            Item::Button(
+                Cmd::UpdateAll,
+                tf("Aktualizuj wszystko · {n}", &[("n", &n.to_string())]),
+                true,
+            )
+        } else {
+            Item::Button(Cmd::UpdateAll, t("Brak aktualizacji"), false)
+        });
+        v.push(Item::Check(
+            Cmd::Stay,
+            t("Po zamknięciu okna zostań w zasobniku"),
+            self.settings.stay_in_tray,
+        ));
+        v.push(Item::Line);
+        v.push(Item::Button(Cmd::Quit, t("Zakończ"), true));
+        v
+    }
+
+    /// Zamykanie okna: z ustawieniem i widoczną ikoną program zostaje w zasobniku.
+    fn closing(&mut self, ctx: &egui::Context) {
+        if self.quit || !self.settings.stay_in_tray || !self.tray.visible() {
+            return;
+        }
+        self.hidden = Some(tray::Hidden::hold());
+        eprintln!("vizrs-appmanager: zasobnik – okno schowane");
+        if !cfg!(target_os = "linux") {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+    }
+
+    fn command(&mut self, ctx: &egui::Context, c: Cmd) {
+        match c {
+            Cmd::Show => {
+                if self.hidden.take().is_some() {
+                    eprintln!("vizrs-appmanager: zasobnik – okno pokazane");
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            }
+            Cmd::Open(i) if i < self.cards.len() => {
+                self.open(i);
+                // wynik jest na karcie – błąd przy schowanym oknie musi być widać
+                if let (true, Some((false, e))) = (self.hidden.is_some(), &self.cards[i].note) {
+                    system::notify(APPS[i].name, e);
+                }
+            }
+            Cmd::Open(_) => {}
+            Cmd::UpdateAll => self.update_all(ctx),
+            Cmd::Stay => {
+                self.settings.stay_in_tray = !self.settings.stay_in_tray;
+                if let Err(e) = self.settings.save() {
+                    self.status = tf("Nie zapisano ustawienia zasobnika: {e}", &[("e", &e)]);
+                }
+            }
+            Cmd::Quit => {
+                self.quit = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            Cmd::CloseWindow => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+        }
+    }
+
+    /// Okno zamknięte, a program ma zostać w zasobniku (Linux).
+    pub fn wants_tray(&self) -> bool {
+        self.hidden.is_some() && !self.quit
+    }
+
+    /// Program bez okna (Linux): sprawdzanie wydań, instalacje i menu, do „Pokaż okno” albo „Zakończ”.
+    pub fn in_tray(&mut self) -> Next {
+        // tylko do wywołań wspólnych z oknem – nic nie rysuje
+        let ctx = egui::Context::default();
+        loop {
+            self.tick(&ctx);
+            let c = self
+                .tray
+                .wait(Duration::from_millis(if self.busy() { 250 } else { 1000 }));
+            let asked = matches!(&self.hidden, Some(Some(h)) if h.asked());
+            match c {
+                Some(Cmd::Show) => {}
+                Some(Cmd::Quit) => return Next::Quit,
+                Some(c) => {
+                    self.command(&ctx, c);
+                    if !asked {
+                        continue;
+                    }
+                }
+                None if asked => {}
+                None => continue,
+            }
+            self.hidden = None;
+            eprintln!("vizrs-appmanager: zasobnik – okno pokazane");
+            return Next::Show;
+        }
+    }
+
+    fn draw(&mut self, root: &mut egui::Ui) {
+        let ctx = &root.ctx().clone();
         if ctx.input(|i| i.key_pressed(egui::Key::F1)) {
             self.about = true;
         }
         if ctx.input(|i| i.key_pressed(egui::Key::F5)) && !self.checking {
             self.refresh(ctx);
         }
-        if !self.checking && !self.busy() && self.last_check.elapsed() >= CHECK_EVERY {
-            self.refresh(ctx);
-        }
-        // okno budzi się co minutę (sprawdzanie co 6 h) – bez zdarzeń egui nie rysuje
-        ctx.request_repaint_after(Duration::from_secs(60));
-
-        let updates: Vec<usize> = (0..self.cards.len())
-            .filter(|&i| update_available(&self.cards[i]) && self.cards[i].job.is_none() && !self.cards[i].queued)
-            .collect();
+        let updates = self.updates();
 
         egui::Panel::top("bar")
             .frame(theme::topbar())
@@ -831,9 +1030,9 @@ impl eframe::App for Manager {
                         {
                             self.refresh(ctx);
                         }
-                        if !updates.is_empty()
+                        if updates > 0
                             && ui
-                                .add(button_acc(&tf("Aktualizuj wszystko · {n}", &[("n", &updates.len().to_string())])))
+                                .add(button_acc(&tf("Aktualizuj wszystko · {n}", &[("n", &updates.to_string())])))
                                 .on_hover_text(t("Po kolei; działające aplikacje – zaraz po ich zamknięciu"))
                                 .clicked()
                         {

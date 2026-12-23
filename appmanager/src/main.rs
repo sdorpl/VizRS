@@ -2,6 +2,7 @@
 //! (okno Trio, VizRS CG Artist, okno panelu VizRS CG Playout). Interfejs egui (bez WebView), wygląd pakietu.
 //!   vizrs-appmanager              okno
 //!   vizrs-appmanager --version
+//!   vizrs-appmanager --tray-test  test zasobnika w CI: okno zamyka się do zasobnika i wraca, potem koniec
 //! Plan i decyzje: PLAN-appmanager.md w sdorpl/VizRS.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -20,8 +21,12 @@ mod settings;
 mod sha256;
 mod system;
 mod theme;
+mod tray;
 mod ui;
 mod version;
+
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use lang::tf;
 
@@ -52,6 +57,7 @@ fn main() {
             println!("vizrs-appmanager {} – VizRS AppManager: instalacja, aktualizacja i uruchamianie aplikacji pakietu VizRS\nUżycie: vizrs-appmanager [--version]", env!("CARGO_PKG_VERSION"));
             return;
         }
+        Some("--tray-test") => {}
         Some(other) => {
             eprintln!("vizrs-appmanager: nieznany argument {other} (--help)");
             std::process::exit(2);
@@ -60,6 +66,11 @@ fn main() {
     }
     // słowniki okna: polski jest językiem źródłowym (tekst w kodzie), reszta – i18n/i18n-<kod>.js
     lang::init(&[("en", include_str!("../i18n/i18n-en.js"))]);
+    let test = !args.is_empty();
+    // ten sam program schowany w zasobniku pokaże swoje okno
+    if !test && tray::handed_over() {
+        return;
+    }
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("VizRS AppManager")
         .with_app_id("vizrs-appmanager")
@@ -85,8 +96,12 @@ fn main() {
     let renderers = [eframe::Renderer::Wgpu, eframe::Renderer::Glow];
     #[cfg(not(windows))]
     let renderers = [eframe::Renderer::Glow];
+    // stan żyje dłużej niż okno: na Linuksie okno zamyka się do zasobnika i powstaje od nowa
+    let state: Rc<RefCell<Option<Rc<RefCell<ui::Manager>>>>> = Rc::default();
     let mut errors = Vec::new();
-    for renderer in renderers {
+    let mut renderers = renderers.into_iter();
+    let Some(mut renderer) = renderers.next() else { return };
+    loop {
         let options = eframe::NativeOptions {
             viewport: viewport.clone(),
             renderer,
@@ -95,16 +110,40 @@ fn main() {
         match eframe::run_native(
             "VizRS AppManager",
             options,
-            Box::new(move |cc| {
+            Box::new(|cc| {
                 // ślad dla testu dymnego (packaging/windows.ps1) i diagnostyki – który renderer otworzył okno
                 eprintln!("vizrs-appmanager: okno – {renderer}");
-                Ok(Box::new(ui::Manager::new(cc)))
+                let mut state = state.borrow_mut();
+                let m = match &*state {
+                    Some(m) => {
+                        m.borrow_mut().attach(&cc.egui_ctx);
+                        m.clone()
+                    }
+                    None => state
+                        .insert(Rc::new(RefCell::new(ui::Manager::new(&cc.egui_ctx, test))))
+                        .clone(),
+                };
+                Ok(Box::new(ui::Window(m)))
             }),
         ) {
-            Ok(()) => return,
+            Ok(()) => {
+                let m = state.borrow().clone();
+                match m {
+                    Some(m) if m.borrow().wants_tray() => {
+                        if m.borrow_mut().in_tray() == ui::Next::Quit {
+                            return;
+                        }
+                    }
+                    _ => return,
+                }
+            }
             Err(e) => {
                 eprintln!("vizrs-appmanager ({renderer}): {e}");
                 errors.push(format!("{renderer}: {e}"));
+                match renderers.next() {
+                    Some(r) => renderer = r,
+                    None => break,
+                }
             }
         }
     }
