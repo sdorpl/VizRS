@@ -4,6 +4,8 @@
 # Program w /usr/bin, wpis w menu, ikona. appimagetool: $APPIMAGETOOL albo pobierany (jak deploy/appimage/build.sh CG System).
 # AppImage z informacją o aktualizacji i .zsync (appimage-update-info.sh – kopia z CG System) – gdy jest zsyncmake
 # (w CI wymagany: VIZRS_ZSYNC=1).
+# Zależności: biblioteki, które okno (winit, glutin) wczytuje dopiero w działaniu – `ldd` ich nie pokazuje; bez
+# libxkbcommon-x11, libXcursor i libXi okno na X11 się nie otwiera. Te same instaluje test zasobnika w appmanager.yml.
 # Użycie: packaging/linux.sh ŚCIEŻKA/vizrs-appmanager WERSJA [katalog-wyjściowy]
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -38,7 +40,7 @@ Section: video
 Priority: optional
 Architecture: amd64
 Maintainer: VizRS <noreply@github.com>
-Depends: libc6, libgl1, libxkbcommon0
+Depends: libc6, libgl1, libxkbcommon0, libxkbcommon-x11-0, libxcursor1, libxi6
 Recommends: policykit-1 | pkexec
 Installed-Size: $(du -ks "$R/usr" | cut -f1)
 Homepage: https://github.com/sdorpl/VizRS
@@ -64,7 +66,7 @@ Summary: VizRS AppManager – aplikacje pakietu VizRS w jednym miejscu
 License: MIT
 URL: https://github.com/sdorpl/VizRS
 BuildArch: x86_64
-Requires: libglvnd-glx, libxkbcommon
+Requires: libglvnd-glx, libxkbcommon, libxkbcommon-x11, libXcursor.so.1()(64bit), libXi.so.6()(64bit)
 Recommends: polkit
 AutoReqProv: no
 %description

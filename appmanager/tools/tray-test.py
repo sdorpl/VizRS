@@ -61,8 +61,8 @@ def read_menu(sender, path):
 def watch(p):
     for line in p.stderr:
         line = line.rstrip()
-        if line.startswith("vizrs-appmanager"):
-            print(line, flush=True)
+        print(line, flush=True)
+        if line.startswith("vizrs-appmanager: "):
             lines.append(line)
             # przy pierwszym schowaniu: drugi start z menu systemu
             if line.endswith("okno schowane") and not second:
