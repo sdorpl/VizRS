@@ -28,11 +28,11 @@ Zależności (nagłówek `appmanager/Cargo.toml`): `eframe`/`egui` (glow, access
 - egui daje: koniec obejść WebKitGTK (`gpu.rs`, `scale.rs`, PLAN-gtk4), natywną skalę ułamkową, brak mostu strona → okno,
   mniejsze programy, jeden język.
 - egui nie da: `/output` w OBS / vMix (zostaje HTML); kanwy Artist wiernej antenie bez kompletnego `vizrs-render`
-  (PLAN-native: brak 3D, efektów tekstu, pętli, tła, glitch); Trio i panelu w przeglądarce (zdalnie, telefon) – strony
+  (PLAN-native N3/N4: kompletny od CG System 26.12.11); Trio i panelu w przeglądarce (zdalnie, telefon) – strony
   i tak zostają, więc egui byłoby drugą kopią; pisowni pl, tekstu sformatowanego, wideo (podgląd strumienia), HTML (podgląd
   `/output`).
-- Wariant A (wszystko na egui) – odrzucony; **B (tylko AppManager) – wybrany**; C (Artist na egui) – dopiero gdy
-  `vizrs-render` będzie kompletny i domyślny (PLAN-native N5).
+- Wariant A (wszystko na egui) – odrzucony; **B (tylko AppManager) – wybrany**; C (Artist na egui) – warunek spełniony
+  (`vizrs-render` kompletny i domyślny, PLAN-native N3–N5), decyzja użytkownika.
 
 ## 3. Jak działa (E1)
 

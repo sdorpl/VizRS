@@ -1,4 +1,4 @@
-<!-- translation-source: README.md 186a5dd4e3ec -->
+<!-- translation-source: README.md c1711acf955b -->
 [English](README.md) · **Polski**
 
 # VizRS – pakiet grafiki i playoutu telewizyjnego
@@ -95,7 +95,7 @@ co jest na antenie, i rysuje to na przezroczystym wyjściu, które pobierają OB
 - **Trio (`/trio`)** – stanowisko operatora grafiki: wybór i wypełnianie stron, TAKE / CONTINUE / OUT, podgląd, rundown, karuzele, makra; układ dopasowuje się do telefonu i tabletu.
 - **Wyjście (`/output`)** – przezroczysta strona 1920×1080 renderowana przez `renderer.js`; parametry wybierają warstwy, antenę (`bus=preview`, `bus=ch-N`), tło, tryb Fill / Key dla mikserów, obniżony klatkaż dla kanałów bez GPU.
 - **`vizrs-shell`** *(okno natywne)* – natywne okno (Tauri 2) dla Trio i wyjścia: menu, wiele monitorów, ikona w zasobniku, skróty globalne, logowanie tokenem albo kontem panelu; `vizrs trio|output|artist` otwiera też okno Chromium/Edge bez pasków.
-- **`vizrs-render`** *(tylko CLI)* – renderer natywny na CPU (tiny-skia, rustybuzz) bez przeglądarki: strumień klatek dla playoutu kanału (`stream`), miniatury (`thumb`), obrysy grafiki (`bounds`); obsługuje ruch presetów 2D i obrazy WebP.
+- **`vizrs-render`** *(tylko CLI)* – renderer natywny na CPU (tiny-skia, rustybuzz) bez przeglądarki: strumień klatek dla playoutu kanału (`stream`), miniatury (`thumb`), obrysy grafiki (`bounds`); obsługuje cały ruch i obrazy WebP (także animowane).
 - **`/artist`** – dawny webowy edytor scen, zamrożony (nowe funkcje projektowe są tylko w VizRS CG Artist).
 - **`/ui-kit`** – galeria wspólnych komponentów UI pakietu (`vizrs-ui.css`, jedno źródło wyglądu wszystkich aplikacji pakietu).
 - Dystrybucja: binarki, `.deb` / `.rpm` / AppImage, instalator Windows, obraz Docker `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
@@ -179,7 +179,7 @@ stacji. Jedna wersja i jedno wydanie dla wszystkich składników.
 - Komendy na start i koniec każdej pozycji (TAKE / UPDATE / OUT) z danymi ramówki: `{title}`, `{next_title}`, `{next_start_iso}` (odliczanie do następnej audycji) i inne.
 - Grafika zdejmowana na czas reklam i przywracana z pierwszym zwykłym programem.
 - **Zdarzenia wtórne** – belki i zapowiedzi w zadanej sekundzie pozycji, dla konkretnej pozycji albo ścieżki pliku, z okresem ważności; zatwierdza administrator.
-- Strefy grafiki liczone automatycznie (`area: auto`) – nakładka rysuje tylko tam, gdzie jest grafika (mniej CPU); renderer natywny dla prostych stron, Chromium dla efektów, których `vizrs-render` nie umie.
+- Strefy grafiki liczone automatycznie (`area: auto`) – nakładka rysuje tylko tam, gdzie jest grafika (mniej CPU); renderer natywny dla większości stron, Chromium dla tego, czego `vizrs-render` nie umie (GIF, SVG, wideo).
 - **Znaki wodne** ErsatzTV rysowane nad grafiką VizRS; miniatury stron do wyboru w panelu.
 
 **Live ingest – studio na antenie**

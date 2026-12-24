@@ -1,13 +1,13 @@
 # Plan domknięcia zaczętych punktów
 
-Stan: **w realizacji** – fale 1 i 3 zrobione (2026-12-23), fale 2 i 4 – do zrobienia. Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
+Stan: **w realizacji** – fale 1 i 3 zrobione (2026-12-23), z fali 4 – D15 (2026-12-24); zostają fala 2 i D16. Zbiera w jednej kolejności wszystko, co w pakiecie zaczęto i nie skończono: wydania, pomiary, otwarte punkty planów i `docs/LUKI.md` aplikacji.
 
 **Co tu jest, a czego nie ma.** Tu jest tylko kolejność, zależności i warunek „gotowe, gdy”. Opis i stan punktu ma jedno źródło – plan albo LUKI z kolumny „Źródło”; po wykonaniu zmienia się stan tam, a tutaj punkt się skreśla (`~~D9~~` z datą i wersją). Nowych funkcji ten plan nie dodaje.
 
 ## 1. Skąd kolejność
 
 1. **Wydania najpierw.** W `main` leżą poprawki bezpieczeństwa (`serde_json`: RUSTSEC-2026-0649, -0650, -0659) i zawartość Artist 26.12.11, która nie doszła do użytkowników. Wydany CG System 26.12.9 nie nadaje się jako `VIZRS_REF`, więc CG Playout stoi na rendererze z 26.11.13. (Stan z 2026-12-22, przed falą 1.)
-2. **Pomiar przed optymalizacją.** Reszta renderera natywnego (D15) to największa praca w pakiecie; o jej zakresie ma decydować zmierzony koszt na Ampere A1, a nie szacunek z x86.
+2. **Pomiar przed optymalizacją.** O strojeniu stosów na Ampere A1 ma decydować koszt zmierzony tam, a nie szacunek z x86.
 3. **Małe domknięcia przed dużymi.** D9–D14 są niezależne od pomiaru i od siebie – można je robić w dowolnej kolejności, także równolegle z falą 2.
 
 ## 2. Punkty
@@ -49,10 +49,10 @@ W D14 najpierw E4: dane są już w `ZGODNOSC.md` („Wymagane minimalne wersje�
 
 | # | Zakres | Repo | Źródło | Wymaga | Gotowe, gdy |
 |---|---|---|---|---|---|
-| **D15** | Reszta N3 (3D, maska ukośna, żaluzja, efekty tekstu, pętle, tło) i N4 (WebP animowane, glitch, RGB, `yuva420p`, prostokąty zmian) | CG System, potem `VIZRS_REF` w CG Playout i `vizrs-model` w CG Artist | PLAN-native N3, N4 | D5 | każdy efekt: klatki zgodne z przeglądarką do 2% pikseli i odpowiedź „natywnie” w `vizrs-model` w tym samym wydaniu |
+| ~~D15~~ | **Zrobione 2026-12-24, CG System 26.12.11, CG Playout 26.12.11, Artist 26.12.13.** Reszta N3 (3D, maska ukośna, żaluzja, efekty tekstu, pętle, tło) i N4 (WebP animowane, glitch, RGB, `yuva420p`, prostokąty zmian) | CG System, potem `VIZRS_REF` w CG Playout i `vizrs-model` w CG Artist | PLAN-native N3, N4 | – | każdy efekt: klatki zgodne z przeglądarką do 2% pikseli i odpowiedź „natywnie” w `vizrs-model` w tym samym wydaniu |
 | **D16** | Próby ręczne na czystym systemie: Artist (Windows, macOS), okno Trio, instalacja i samoaktualizacja AppManagera (Windows, macOS, `.deb`, `.rpm`) | wszystkie | LUKI Artist #13, LUKI CG System #18, PLAN-appmanager §4 | D1, D2, D4 | lista sprawdzeń z wynikiem w LUKI albo planie; znalezione błędy jako osobne punkty |
 
-D15 dzieli się na osobne wydania. Kolejność efektów ustala lista powodów z `vizrs-render check` na scenach, które naprawdę są na antenie – najpierw to, co dziś najczęściej wysyła stronę do Chromium. Efekt, którego żadna scena nie używa, może zostać przy Chromium na stałe. Bez zmierzonego zysku `yuva420p` i prostokąty zmian się nie wdraża.
+D15 wykonano w całości na polecenie użytkownika, bez czekania na pomiar D5 (133 warianty efektów do 2% różnych pikseli, CI na x86 i ARM). Prostokąty zmian i `yuva420p` były już wcześniej: rysowanie częściowe w `vizrs-render` i `src/yuva.rs` w CG Playout.
 
 ## 3. Jak zamykać falę 1
 
@@ -87,8 +87,8 @@ Czekają na coś z zewnątrz albo na osobną decyzję; nie blokują zamknięcia 
 | GTK 4 (K2–K5) | wydanie Tauri z GTK 4 (K1 – obserwacja) | [PLAN-gtk4.md](PLAN-gtk4.md) |
 | `.cgpack` w Ruście (A5 / S6) | decyzja 2026-12-07: na później | PLAN-artist-osobny (CG System) |
 | Android (P6 / S10) | decyzja użytkownika | PLAN-platformy (CG Artist) |
-| Artist na egui | kompletny `vizrs-render` (D15) | [PLAN-appmanager.md](PLAN-appmanager.md) §2, wariant C |
+| Artist na egui | decyzja użytkownika – `vizrs-render` jest kompletny od CG System 26.12.11 (D15) | [PLAN-appmanager.md](PLAN-appmanager.md) §2, wariant C |
 
 ## 6. Kiedy plan jest zamknięty
 
-D1–D14 i D16 zrobione albo odrzucone z zapisanym powodem, P1–P7 rozstrzygnięte, a D15 ma listę efektów ustaloną na podstawie pomiaru i dalej żyje w PLAN-native. Wtedy nagłówek dostaje „zakończony” z datą, a wiersz w spisie README – „zapis historyczny”.
+D1–D16 zrobione albo odrzucone z zapisanym powodem, a P1–P7 rozstrzygnięte. Wtedy nagłówek dostaje „zakończony” z datą, a wiersz w spisie README – „zapis historyczny”.

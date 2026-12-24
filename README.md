@@ -91,7 +91,7 @@ Real-time TV graphics server (equivalent to the "engine + Trio" pair): stores gr
 - **Trio (`/trio`)** – graphics operator workstation: selecting and filling pages, TAKE / CONTINUE / OUT, preview, Rundown, carousels, macros; layout adapts to phones and tablets.
 - **Output (`/output`)** – transparent 1920×1080 page rendered by `renderer.js`; parameters select layers, bus (`bus=preview`, `bus=ch-N`), background, Fill / Key mode for switchers, reduced frame rate for channels without GPU.
 - **`vizrs-shell`** *(native window)* – native window (Tauri 2) for Trio and output: menu, multi-monitor, tray icon, global shortcuts, login with token or panel account; `vizrs trio|output|artist` also opens a chromeless Chromium/Edge window.
-- **`vizrs-render`** *(CLI only)* – native CPU renderer (tiny-skia, rustybuzz) without a browser: frame stream for channel playout (`stream`), thumbnails (`thumb`), graphics bounding boxes (`bounds`); supports 2D motion presets and WebP images.
+- **`vizrs-render`** *(CLI only)* – native CPU renderer (tiny-skia, rustybuzz) without a browser: frame stream for channel playout (`stream`), thumbnails (`thumb`), graphics bounding boxes (`bounds`); supports all motion effects and WebP images (also animated).
 - **`/artist`** – former web scene editor, frozen (new design features are only in VizRS CG Artist).
 - **`/ui-kit`** – gallery of the suite's shared UI components (`vizrs-ui.css`, the single source of the look of every app in the suite).
 - Distribution: binaries, `.deb` / `.rpm` / AppImage, Windows installer, Docker image `ghcr.io/sdorpl/vizrs` (~3 MB, amd64 / arm64).
@@ -173,7 +173,7 @@ Playout product built around unmodified ErsatzTV: ErsatzTV manages the media dat
 - Commands at the start and end of each item (TAKE / UPDATE / OUT) with schedule data: `{title}`, `{next_title}`, `{next_start_iso}` (countdown to the next program), and more.
 - Graphics removed during commercials and restored with the first regular program.
 - **Secondary events** – lower thirds and promos at a given second of an item, for a specific item or file path, with a validity period; approved by an administrator.
-- Automatic graphics zones (`area: auto`) – overlay draws only where graphics are present (less CPU); native renderer for simple pages, Chromium for effects `vizrs-render` cannot render.
+- Automatic graphics zones (`area: auto`) – overlay draws only where graphics are present (less CPU); native renderer for most pages, Chromium for what `vizrs-render` cannot render (GIF, SVG, video).
 - ErsatzTV **watermarks** drawn above VizRS graphics; page thumbnails selectable in the panel.
 
 **Live ingest – studio on air**
