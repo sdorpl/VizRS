@@ -30,7 +30,6 @@ Wszystko w tej fali dotyka maszyn ze stosami produkcyjnymi, więc każdy punkt w
 | **D5** | `vizrs-render bench` na A1, bez flag i z `-C target-cpu=neoverse-n1` | CG System | PLAN-native N0, PLAN-ampere-optymalizacja A1–A2 | D2 | wyniki w obu planach; crawl 1080p25 poniżej 4 ms na klatkę na jednym rdzeniu albo zapisany powód, czemu nie |
 | **D6** | Strefy grafiki na s1 i s2: log `graphics zones: bounds…`, `/health` → `zones.bounds`, CPU przed i po | CG Playout | PLAN-strefy „Wdrożenie S6” pkt 3 | D3 na stosach | wynik w PLAN-strefy; plan zamknięty |
 | **D7** | „Za chwilę” na nagraniu kanału: wejście i zejście belki, `end_ref: programme`, dołączenie widza w trakcie, odliczanie przy `clock_offset_seconds` | CG Playout | PLAN-za-chwile §5 | D3 | pięć przypadków z §5 sprawdzonych na kanale testowym; plan zamknięty |
-| **D8** | Tryb `alpha=premultiplied`, potem test 24 h z pełnym show INFO24 | CG System, CG Playout | PLAN-ampere-optymalizacja A3–A4 | D5 | przygotowanie klatki krótsze o min. 15% (inaczej A3 odrzucone z wynikiem); procesy grafiki poniżej 0,5 OCPU przez 24 h |
 
 ### Fala 3 – małe domknięcia
 
@@ -91,4 +90,4 @@ Czekają na coś z zewnątrz albo na osobną decyzję; nie blokują zamknięcia 
 
 ## 6. Kiedy plan jest zamknięty
 
-D1–D16 zrobione albo odrzucone z zapisanym powodem, a P1–P7 rozstrzygnięte. Wtedy nagłówek dostaje „zakończony” z datą, a wiersz w spisie README – „zapis historyczny”.
+D1–D16 (bez D8 – usunięty 2026-12-25 decyzją użytkownika) zrobione albo odrzucone z zapisanym powodem, a P1–P7 rozstrzygnięte. Wtedy nagłówek dostaje „zakończony” z datą, a wiersz w spisie README – „zapis historyczny”.
