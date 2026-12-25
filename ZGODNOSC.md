@@ -4,16 +4,16 @@ Tabela jest aktualizowana przy każdym wydaniu aplikacji pakietu VizRS; wszystki
 
 ## Bieżące wersje
 
-Stan na 2026-12-24 (ostatnie wydanie), sprawdzone z wydaniami na GitHubie. Stosy produkcyjne s1, s2 i s3 (Portainer) biorą obrazy `:latest`; nowe wydanie VizRS CG Playout i VizRS CG System przechodzi na nie przy najbliższym przebiegu `stack-refresh`.
+Stan na 2026-12-25 (ostatnie wydanie), sprawdzone z wydaniami na GitHubie. Stosy produkcyjne s1, s2 i s3 (Portainer) biorą obrazy `:latest`; nowe wydanie VizRS CG Playout i VizRS CG System przechodzi na nie przy najbliższym przebiegu `stack-refresh`.
 
 | Aplikacja | Ostatnie wydanie | Data | Zmiany |
 |---|---|---|---|
-| **VizRS CG System** (`sdorpl/VizRS-CG-System`) | 26.12.11 | 2026-12-24 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) |
+| **VizRS CG System** (`sdorpl/VizRS-CG-System`) | 26.12.12 | 2026-12-24 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) |
 | **VizRS CG Artist** (`sdorpl/VizRS-CG-Artist`) | 26.12.13 | 2026-12-24 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/CHANGELOG.md) |
-| **VizRS CG Playout** (`sdorpl/VizRS-CG-Playout`) | 26.12.11 | 2026-12-24 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
+| **VizRS CG Playout** (`sdorpl/VizRS-CG-Playout`) | 26.12.13 | 2026-12-25 | [CHANGELOG](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
 | **VizRS AppManager** (`sdorpl/VizRS`, `appmanager/`) | 26.12.12 | 2026-12-23 | „Historia AppManagera” niżej |
 
-Znaczniki bez wydania: **VizRS CG Artist v26.12.11** (2026-12-07, brak maszyny macOS arm64 w CI) – zawartość wyszła w 26.12.12. Wcześniejsze opisują CHANGELOG-i aplikacji. Kontrola: `tools/check-release.sh` (co tydzień w `audit.yml` każdego repo).
+Znaczniki bez wydania: **VizRS CG Artist v26.12.11** (2026-12-07, brak maszyny macOS arm64 w CI) – zawartość wyszła w 26.12.12; **VizRS CG Playout v26.12.12** (2026-12-24, clippy z Rusta 1.101 i test kontraktowy w CI) – zawartość wyszła w 26.12.13. Wcześniejsze opisują CHANGELOG-i aplikacji. Kontrola: `tools/check-release.sh` (co tydzień w `audit.yml` każdego repo).
 
 ### Obrazy i paczki
 
@@ -51,7 +51,7 @@ Archiwalne: **VizRS Live** (`sdorpl/VizRS-Live-Playout`, zarchiwizowane) – ost
 
 | Aplikacja (wersja) | Wymaga | Dlaczego | Źródło |
 |---|---|---|---|
-| **VizRS CG Playout** (≥ 26.12.11) | VizRS CG System 26.12.11 w obrazie `vizrs-cg` | `ARG VIZRS_REF=v26.12.11` w `Dockerfile` (26.12.10: `v26.12.10`; 26.11.30–26.12.9: `v26.11.13`; znacznika `v26.12.9` nie używaj – niezgodny `source/render/Cargo.lock`, budowa `--locked` pada): `vizrs-render` z całym ruchem `node.motion` i animowanym WebP (do 26.12.10 – tylko presety 2D i WebP nieruchome); renderer jest wkompilowany w obraz sidecara, więc serwer `vizrs` może być starszy (strony, których renderer nie umie, rysuje Chromium). | [Dockerfile](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/Dockerfile), [CHANGELOG.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
+| **VizRS CG Playout** (≥ 26.12.11) | VizRS CG System 26.12.12 w obrazie `vizrs-cg` (26.12.11 w CG Playout 26.12.11) | `ARG VIZRS_REF=v26.12.12` w `Dockerfile` od CG Playout 26.12.13 (26.12.11: `v26.12.11`; 26.12.10: `v26.12.10`; 26.11.30–26.12.9: `v26.11.13`; znacznika `v26.12.9` nie używaj – niezgodny `source/render/Cargo.lock`, budowa `--locked` pada): `vizrs-render` z całym ruchem `node.motion` i animowanym WebP (do 26.12.10 – tylko presety 2D i WebP nieruchome); renderer jest wkompilowany w obraz sidecara, więc serwer `vizrs` może być starszy (strony, których renderer nie umie, rysuje Chromium). | [Dockerfile](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/Dockerfile), [CHANGELOG.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md) |
 | **VizRS CG Playout** – logowanie w pakiecie (≥ 26.11.15) | VizRS CG System ≥ 26.11.11 (`--panel-login`) | Konta panelu logują do Trio (i Artist przez serwer `vizrs`) przez `/api/sso/verify` i `/api/sso/session` panelu; starszy VizRS = tylko token, panel działa bez zmian. | [CHANGELOG.md](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/CHANGELOG.md), [docs/API.md §2](https://github.com/sdorpl/VizRS-CG-Playout/blob/main/docs/API.md#2-api-panelu-api) |
 | **VizRS CG System** – `--panel-login` (≥ 26.11.11) | VizRS CG Playout z kontami operatorów i `/api/sso` (≥ 26.11.15) | Serwer `vizrs` sprawdza konta i sesje w panelu; starszy panel = tylko token. | [docs/DOKUMENTACJA.md §12](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/DOKUMENTACJA.md), [CHANGELOG.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/CHANGELOG.md) |
 | **VizRS CG Artist** – logowanie kontem panelu (26.11.12) | VizRS CG System ≥ 26.11.11 z `--panel-login` i panel VizRS CG Playout ≥ 26.11.15 | Okno „Połącz z serwerem” loguje kontem panelu przez `GET /login/info` i `POST /login` serwera `vizrs`; bez tego – token jak dotąd. | [docs/DOKUMENTACJA.md](https://github.com/sdorpl/VizRS-CG-Artist/blob/main/docs/DOKUMENTACJA.md) |
