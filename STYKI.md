@@ -117,6 +117,7 @@ Wewnętrzny styk integracyjny produktu VizRS CG Playout. Zapewnia bezpieczną ko
   - `POST /vizrs-bridge/session/{kanał}/stop` – zatrzymanie sesji emisyjnej danego kanału.
   - `POST /vizrs-bridge/upload/{Logo|Watermark}` – zapis plików graficznych do pamięci legacy z pominięciem jej web GUI.
   - `GET /vizrs-bridge/framerates` oraz `POST /vizrs-bridge/framerate/{IdProfilu}` – kontrola stałego klatkażu w profilach FFmpeg (np. wymuszenie 25 kl./s dla standardu telewizyjnego).
+  - `GET /vizrs-bridge/scans/{ids}` – blokada i postęp skanu bibliotek; `POST /vizrs-bridge/schedule-check` – sprawdzenie YAML harmonogramu sekwencyjnego (oba od CG Playout 26.12.14; starszy most – „niedostępne w tej wersji”).
   - `GET /vizrs-bridge/watermarks/{kanał}/{IdPozycji}` – znaki wodne, które legacy rysowałby w płótnie grafiki pozycji (wybór, położenie, skala, krycie); klient: nakładka `vizrs-ffmpeg`, która rysuje je sama nad grafiką VizRS. `GET /vizrs-bridge/watermarks/{kanał}?ids=…` – wybrane znaki wodne na czas przejęcia przez live ingest (`live_watermark`). Wymaga `VIZRS_BRIDGE_TOKEN` także w kontenerze ErsatzTV.
 
 ---
