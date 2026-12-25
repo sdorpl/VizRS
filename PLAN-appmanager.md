@@ -1,6 +1,6 @@
 # PLAN – VizRS AppManager (centralny launcher aplikacji natywnych)
 
-Stan: **wydanie 26.12.12 (2026-12-23)** – E1–E5 zrobione. Zmiany kolejnych wydań – `ZGODNOSC.md` „Historia AppManagera”. Do próby ręcznej:
+Stan: **wydanie 26.12.13 (2026-12-25)** – E1–E5 zrobione. Zmiany kolejnych wydań – `ZGODNOSC.md` „Historia AppManagera”. Do próby ręcznej:
 instalacja i samoaktualizacja na Windows, macOS oraz z `.deb` / `.rpm`.
 
 VizRS AppManager (`vizrs-appmanager`, katalog [`appmanager/`](appmanager/)) to jedno miejsce do instalacji, aktualizacji
