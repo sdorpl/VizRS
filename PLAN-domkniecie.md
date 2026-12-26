@@ -70,10 +70,10 @@ Gdy GitHub znów nie przydzieli maszyny macOS (powód braku 26.12.11), najpierw 
 | ~~P1~~ | **Rozstrzygnięte 2026-12-23: część pigułki.** Gdzie pokazać L5: osobny znaczek czy część pigułki „Pójdzie natywnie?” | część pigułki – oba mówią o koszcie sceny na kanale | D9 |
 | **P2** | T3 – usunięcie `/artist` z serwera (3.0) | usunąć w 3.0; VizRS CG Artist zastępuje go od 0.3.0 | – |
 | **P3** | Podpis paczek (Apple Developer ID, Authenticode) – LUKI CG System #19, Artist #13 | rozstrzygnąć po D16: to stały koszt, a potrzebny głównie przy instalacjach poza własnymi stanowiskami | – |
-| **P4** | Ruch belek: ustawianie w Trio (A3), nazwany stos (B5) | nie robić, dopóki operator tego nie zgłosi; reguły ustawia się w Artist | – |
-| **P5** | Atomowy import (`POST /api/import`, PLAN-przenoszenie P5) | nie robić; wymaga drugiej implementacji reguł w Ruście | – |
-| **P6** | Zewnętrzne źródło tickera (T5.2) | nie robić; `/api/ticker` z zewnętrznego skryptu wystarcza | – |
-| **P7** | Relay i kanały (PLAN-natywne-i-serwer N4.4, N5) | zamknąć jako „nie robimy”, jeśli nie ma wyjścia przez internet do OBS | – |
+| ~~P4~~ | **Rozstrzygnięte 2026-12-26: odłożone na później** (§5). Ruch belek: ustawianie w Trio (A3), nazwany stos (B5) | nie robić, dopóki operator tego nie zgłosi; reguły ustawia się w Artist | – |
+| ~~P5~~ | **Rozstrzygnięte 2026-12-26: nie robimy.** Atomowy import (`POST /api/import`, PLAN-przenoszenie P5) | nie robić; wymaga drugiej implementacji reguł w Ruście | – |
+| ~~P6~~ | **Rozstrzygnięte 2026-12-26: nie robimy.** Zewnętrzne źródło tickera (T5.2) | nie robić; `/api/ticker` z zewnętrznego skryptu wystarcza | – |
+| ~~P7~~ | **Rozstrzygnięte 2026-12-26: nie robimy.** Relay i kanały (PLAN-natywne-i-serwer N4.4, N5) | zamknąć jako „nie robimy”, jeśli nie ma wyjścia przez internet do OBS | – |
 
 Odpowiedź „nie” też zamyka punkt: w planie źródłowym wpisuje się decyzję z datą, a punkt znika z list „do decyzji”.
 
@@ -85,6 +85,7 @@ Czekają na coś z zewnątrz albo na osobną decyzję; nie blokują zamknięcia 
 |---|---|---|
 | GTK 4 (K2–K5) | wydanie Tauri z GTK 4 (K1 – obserwacja) | [PLAN-gtk4.md](PLAN-gtk4.md) |
 | `.cgpack` w Ruście (A5 / S6) | decyzja 2026-12-07: na później | PLAN-artist-osobny (CG System) |
+| Ruch belek: powiązania w Trio (A3), nazwany stos (B5) | decyzja 2026-12-26: na później | PLAN-ruch-belek (CG System) |
 | Android (P6 / S10) | decyzja użytkownika | PLAN-platformy (CG Artist) |
 | Artist na egui | decyzja użytkownika – `vizrs-render` jest kompletny od CG System 26.12.11 (D15) | [PLAN-appmanager.md](PLAN-appmanager.md) §2, wariant C |
 
