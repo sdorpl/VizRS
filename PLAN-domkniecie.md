@@ -84,7 +84,6 @@ Czekają na coś z zewnątrz albo na osobną decyzję; nie blokują zamknięcia 
 | Co | Na co czeka | Źródło |
 |---|---|---|
 | GTK 4 (K2–K5) | wydanie Tauri z GTK 4 (K1 – obserwacja) | [PLAN-gtk4.md](PLAN-gtk4.md) |
-| `.cgpack` w Ruście (A5 / S6) | decyzja 2026-12-07: na później | PLAN-artist-osobny (CG System) |
 | Ruch belek: powiązania w Trio (A3), nazwany stos (B5) | decyzja 2026-12-26: na później | PLAN-ruch-belek (CG System) |
 | Android (P6 / S10) | decyzja użytkownika | PLAN-platformy (CG Artist) |
 | Artist na egui | decyzja użytkownika – `vizrs-render` jest kompletny od CG System 26.12.11 (D15) | [PLAN-appmanager.md](PLAN-appmanager.md) §2, wariant C |
